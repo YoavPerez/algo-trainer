@@ -7,14 +7,14 @@ Master the linear algebra that actually matters in engineering, ML, robotics, an
 ```
 linear-algebra/
 ├── intro/          ← Background videos + getting started
-├── zero-to-hero/   ← 7 notebooks: vectors → transforms → Jacobian → SVD → real cases
+├── zero-to-hero/   ← 8 notebooks: vectors → transforms → Jacobian → SVD → real cases → PCA
 └── project/        ← Motion capture pose estimator (5 phases)
 ```
 
 ## Learning Path
 
 1. **Start in `intro/`** — watch the 3Blue1Brown playlist, get NumPy working
-2. **Work through `zero-to-hero/`** notebooks 01–07 in order — each builds on the last
+2. **Work through `zero-to-hero/`** notebooks 01–08 in order — each builds on the last
 3. **Complete the exercises** at the bottom of each notebook before moving on
 4. **Build the project** in `project/` — phases are independent enough to work on in any order
 

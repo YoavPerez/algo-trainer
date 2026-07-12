@@ -11,30 +11,31 @@ This is the IMU model used in VINS-Mono, ORB-SLAM3, OKVIS, LIO-SAM, and every mo
 ```
 7 - imu-preintegration/
 ├── intro/          ← The problem with naive integration; key paper overview
-├── zero-to-hero/   ← 4 notebooks: naive failure → SO(3) integration → covariance → bias correction
+├── zero-to-hero/   ← 6 notebooks: IMU noise → Allan variance → naive failure → SO(3) preintegration → covariance → bias correction
 └── project/        ← Preintegrate real KITTI IMU data between GPS fixes
 ```
 
 ## Prerequisites
 
-This module sits at the intersection of three prior modules:
+This module is **Track C — Inertial Navigation**. It requires the core, specifically:
 
 | Prior module | What you need from it |
 |---|---|
-| Module 5 — Lie groups | exp/log maps on SO(3), right Jacobian, perturbation model |
-| Module 6 NB 05 — IMU noise model | Two-process noise, σ_a and σ_b, bias random walk |
-| Module 6 NB 06 — Allan variance | Where noise parameters come from |
+| Module 5 NB01–05 — Lie groups | exp/log maps on SO(3), right Jacobian, perturbation model |
+| Module 6 NB01–03 — Kalman filter | State estimation, EKF prediction/update, Jacobian linearization |
 
-Do not start this module without completing those three prerequisites.
+Track B (Multi-Sensor Fusion, Module 6 NB04–06 + project) is recommended first but not required. The IMU noise model and Allan variance are **not** prerequisites — they are NB01–02 of this module (they moved here from Module 6).
 
 ## Topics Covered
 
 | Topic | Notebook |
 |---|---|
-| Why naive Euler integration on SO(3) fails; the re-integration problem | 01 |
-| Preintegrated rotation ΔR, velocity Δv, position Δp on the manifold | 02 |
-| Covariance propagation through preintegration | 03 |
-| Bias correction: first-order update without re-integration | 04 |
+| IMU noise model — two-process noise, bias random walk, Q matrix | 01 |
+| Allan variance — where noise parameters come from | 02 |
+| Why naive Euler integration on SO(3) fails; the re-integration problem | 03 |
+| Preintegrated rotation ΔR, velocity Δv, position Δp on the manifold | 04 |
+| Covariance propagation through preintegration | 05 |
+| Bias correction: first-order update without re-integration | 06 |
 
 ## Dependencies
 

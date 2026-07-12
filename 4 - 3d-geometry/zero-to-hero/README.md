@@ -9,7 +9,7 @@ Work through in order. Watch the paired video before each notebook.
 | `03_feature_detection_and_matching.ipynb` | SIFT, ORB, descriptor matching, RANSAC for homography and F-matrix | opencv |
 | `04_triangulation_and_depth.ipynb` | DLT triangulation, stereo disparity, depth uncertainty propagation | numpy, opencv |
 
-> **After NB04, do Module 5 (Lie Groups) in full, then come back for NB06 and NB07 in Module 5.**
+> **After NB04, continue the core with Module 5 NB01–05 (Lie Groups). PnP and BA (Module 5 NB06–07) and this module's VO project belong to Track A — Visual SLAM.**
 > PnP and bundle adjustment require SO(3)/SE(3) — trying to do them before Lie groups makes the optimization step feel like magic.
 
 ## Dependency Graph

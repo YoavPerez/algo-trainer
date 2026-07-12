@@ -16,7 +16,7 @@ $$\mathbf{x}^* = \argmin_{\mathbf{x}} \sum_i \underbrace{\|h_i(\mathbf{x}) - z_i
 
 where $\|e\|^2_\Sigma = e^\top \Sigma^{-1} e$ is the Mahalanobis norm.
 
-**This is the only equation in this appendix that you must internalize.** Everything else is notation and structure.
+**This is the only equation in this capstone that you must internalize.** Everything else is notation and structure.
 
 ---
 

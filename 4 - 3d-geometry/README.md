@@ -1,21 +1,23 @@
 # 3D Geometry for Vision and SLAM
 
-The mathematical backbone of every visual SLAM, SfM, and 3D reconstruction system. This module goes from projective geometry and camera models all the way to bundle adjustment — the same pipeline used in COLMAP, ORB-SLAM, and every photogrammetry tool.
+The mathematical backbone of every visual SLAM, SfM, and 3D reconstruction system. This module goes from projective geometry and camera models to feature matching and triangulation — the front half of the pipeline used in COLMAP, ORB-SLAM, and every photogrammetry tool. The back half (PnP, bundle adjustment) continues in Module 5, where the required Lie group machinery is built.
 
 ## Structure
 
 ```
 4 - 3d-geometry/
 ├── intro/          ← Background videos + projective geometry primer
-├── zero-to-hero/   ← 6 notebooks: camera model → epipolar → features → triangulation → PnP → BA
-└── project/        ← Visual odometry from scratch on KITTI
+├── zero-to-hero/   ← 4 notebooks: camera model → epipolar → features → triangulation
+└── project/        ← Visual odometry from scratch on KITTI (done in Track A)
 ```
 
 ## Learning Path
 
 1. **`intro/`** — projective geometry vocabulary, video map, and a camera model sanity check
-2. **`zero-to-hero/`** notebooks 01–06 in order — each builds directly on the last
+2. **`zero-to-hero/`** notebooks 01–04 in order — each builds directly on the last
 3. **`project/`** — full monocular visual odometry pipeline on a real driving sequence
+
+**Core/track split**: NB01–04 are part of the required core. PnP and bundle adjustment live in **Module 5 NB06–07** (they are Lie group optimization problems). The VO project here needs those two notebooks — it is the second project of **Track A — Visual SLAM**, not part of the core.
 
 ## Prerequisites
 
@@ -29,8 +31,8 @@ Needs module 1 (homogeneous coordinates, SVD, Jacobian) and module 3 (nonlinear 
 | Epipolar geometry — essential and fundamental matrix, 8-point algorithm | 02 |
 | Feature detection and matching — SIFT/ORB, descriptor matching, RANSAC homography | 03 |
 | Triangulation — DLT, stereo disparity, depth uncertainty | 04 |
-| Perspective-n-Point (PnP) — EPnP, RANSAC, pose from 2D-3D correspondences | 05 |
-| Bundle adjustment — reprojection error, sparse Jacobian, Schur complement | 06 |
+| Perspective-n-Point (PnP) — pose from 2D-3D correspondences | → Module 5 NB06 |
+| Bundle adjustment — reprojection error, sparse Jacobian, Schur complement | → Module 5 NB07 |
 
 ## Dependencies
 

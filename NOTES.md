@@ -389,3 +389,26 @@ The unifying theme — **everything is weighted least squares optimization** —
 ---
 
 **End of Evaluation**
+
+---
+
+# Re-Evaluation After Restructure (2026-07-12)
+
+**Scope of changes since the 8.2/10 baseline**: two-phase curriculum (9-week core + elective tracks A–F + capstone) fitting a 6–7 month budget; full coherency audit (~30 doc fixes + 6 stale cross-references inside notebooks); 11 SELF_TEST.md (closed-book Q&A with solutions + passing bars); 6 HINTS.md (3-level progressive hints, Modules 3–8); FINAL_ASSESSMENT.md (core exam with runnable gates, per-track quantitative criteria, capstone paper-defense rubric, scorecard).
+
+## Score: 9.1/10 (baseline: 8.2/10)
+
+| Criterion | Before | Now | Why it moved |
+|-----------|--------|-----|--------------|
+| Goal fit & structure | ~5 (11-mo line vs 6–7-mo goal) | 9.5 | Core/track split, durations, prereqs, sample paths; −0.5: 4 NB/wk core pace untested on a real cohort |
+| Learning objectives clarity | 10 | 10 | Unchanged; core/track role now stated inside each module |
+| Coherency & progression | 9 | 9.5 | All counts verified against files; VO project location fixed; module renumbering drift purged incl. notebook interiors; −0.5: no CI to prevent recurrence |
+| Content depth & rigor | 9 | 9 | Untouched — from-scratch constraints remain the core strength |
+| Assessment & verification | 7 | 9.5 | Four-tier ladder (exercises → self-tests → checkpoints → final exam); −0.5: honor-system, bars not empirically calibrated |
+| Learner support | 7 | 8 | Progressive hints attack the stuck-alone failure mode; still no Python/NumPy on-ramp |
+| Practical application | 9 | 9 | Unchanged; Part B bars double as project rubrics |
+| External resources | 9 | 9 | Unchanged |
+| Reproducibility & ops | 8 | 8 | Datasets still large; no mini-subsets; no automated grading |
+| Documentation & usability | 8 | 9.5 | Audited, cross-linked; conventions codified in CLAUDE.md |
+
+**Remaining gaps to a 10**: (1) automation — a CI smoke-run of notebooks + auto-graded gates would both grade and prevent doc drift; (2) one dry-run cohort to calibrate the core pace and the Part B numeric bars; (3) optional Python/NumPy bootcamp for true beginners; (4) ~100 MB KITTI quick-start subsets; (5) Module 9 remains project-less (mitigated by the Part C paper defense).

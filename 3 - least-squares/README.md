@@ -7,7 +7,7 @@ The most widely used optimization technique in science and engineering. This mod
 ```
 least-squares/
 ├── intro/          ← Videos + vocabulary + when to use which solver
-├── zero-to-hero/   ← 7 notebooks: linear → nonlinear → Gauss-Newton → LM → scipy → robust → applications
+├── zero-to-hero/   ← 7 notebooks: linear → nonlinear → Gauss-Newton → LM → robust → applications → RANSAC
 └── project/        ← Camera calibration from scratch (4 phases)
 ```
 

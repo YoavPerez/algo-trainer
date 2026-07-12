@@ -7,14 +7,14 @@ The statistical literacy you need before touching ML, DL, or classic least squar
 ```
 statistics-for-ai/
 ├── intro/          ← Background videos + core vocabulary
-├── zero-to-hero/   ← 7 notebooks: probability → normal dist → partial derivatives → MLE → error analysis → least squares → ML bridge
+├── zero-to-hero/   ← 8 notebooks: probability → normal dist → partial derivatives → MLE → error analysis → covariance → statistical ML → probabilistic ML
 └── project/        ← Sensor calibration system with full uncertainty quantification
 ```
 
 ## Learning Path
 
 1. **`intro/`** — vocabulary, videos, and a sanity-check code cell
-2. **`zero-to-hero/`** notebooks 01–07 in order
+2. **`zero-to-hero/`** notebooks 01–08 in order
 3. **`project/`** — apply everything to a realistic estimation problem
 
 ## Topics Covered
@@ -26,8 +26,9 @@ statistics-for-ai/
 | Partial derivatives, gradient, chain rule | 03 | Backpropagation |
 | Maximum Likelihood Estimation | 04 | Cross-entropy loss = negative log-likelihood |
 | Error analysis, bias-variance, confidence intervals | 05 | Model evaluation, overfitting diagnosis |
-| Classic least squares, normal equations | 06 | Linear regression, ridge regression |
+| Variance, covariance matrix, uncertainty ellipses | 06 | Kalman filter, MAP estimation, sensor fusion |
 | Statistical view of ML | 07 | Regularization as priors, loss as likelihood |
+| Probabilistic ML — priors, posteriors, Bayesian thinking | 08 | MAP estimation (Module 9), probabilistic robotics |
 
 ## Dependencies
 

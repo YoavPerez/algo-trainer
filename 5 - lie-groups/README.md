@@ -7,15 +7,19 @@ Rotations don't live in a vector space — they live on a curved manifold. This 
 ```
 5 - lie-groups/
 ├── intro/          ← Why Euler angles break, vocabulary, the key insight
-├── zero-to-hero/   ← 5 notebooks: rotation reps → SO(3) → SE(3) → derivatives → optimization
+├── zero-to-hero/   ← 7 notebooks: rotation reps → SO(3) → SE(3) → derivatives → optimization → PnP → BA
 └── project/        ← Point cloud registration with ICP on SE(3)
 ```
+
+(Track A's second project — monocular visual odometry on KITTI — lives in `4 - 3d-geometry/project/` and is done after NB06–07 here.)
 
 ## Learning Path
 
 1. **`intro/`** — the motivation (gimbal lock demo + why `+` is wrong for rotations)
 2. **`zero-to-hero/`** notebooks 01–05 in order
 3. **`project/`** — ICP from scratch, optimized properly on SE(3)
+
+**Core/track split**: NB01–05 are part of the required core — pass `CHECKPOINT.md` before moving on. NB06–07 (PnP, bundle adjustment) and the projects form **Track A — Visual SLAM**; return here if you pick that track.
 
 ## Prerequisites
 
@@ -30,6 +34,8 @@ Needs module 1 (rotation matrices, eigenvalues), module 3 (Gauss-Newton), and mo
 | SE(3) as a Lie group — twists, screws, adjoint | 03 |
 | Derivatives on manifolds — perturbation model, right/left Jacobians | 04 |
 | Optimization on manifolds — Gauss-Newton on SE(3), retraction, connection to BA | 05 |
+| PnP and pose estimation — camera pose from 2D–3D correspondences *(Track A)* | 06 |
+| Bundle adjustment — joint optimization of poses and structure *(Track A)* | 07 |
 
 ## Dependencies
 

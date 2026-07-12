@@ -6,21 +6,34 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A self-paced crash course in mathematical foundations for starting researchers in 3D imaging, SLAM, sensor fusion, IMU/GPS navigation, and LiDAR. Coordinate frames, GNSS, and RTK are covered in a separate course.
 
-## Module Order
+**Timeline**: ~6–7 months at ~10–14 h/week — a required core (~2 months) followed by 2–3 learner-chosen advanced tracks (4–5 months). See `README.md` for the week-by-week schedule and track menu.
 
-| # | Module | Project |
-|---|--------|---------|
-| 1 | Linear Algebra | Motion Capture Pose Estimator |
-| 2 | Statistics for AI | Sensor Calibration with Uncertainty Quantification |
-| 3 | Least Squares | Camera Lens Calibration from Scratch |
-| 4 | 3D Geometry (NB01–04) | — (continue in Module 5) |
-| 5 | SO(3)/SE(3) and Lie Groups + PnP + Bundle Adjustment (NB01–07) | Point Cloud Registration with ICP + Visual Odometry on KITTI |
-| 6 | Kalman Filter | Pedestrian Tracking with EKF + GPS/IMU Fusion |
-| 7 | IMU Preintegration (incl. IMU noise model + Allan variance) | Preintegration on KITTI Raw IMU/GPS Data |
-| 8 | LiDAR Processing and SLAM | LiDAR Odometry on KITTI (LOAM-style) |
-| 9 | MAP Estimation and Factor Graphs | — (capstone: ties all modules together) |
-| 10 | Deep Learning | Learned Feature Matching (SuperPoint-style) |
-| 11 | Classical ML *(optional)* | Fault Detection in Sensor Data |
+## Curriculum Structure
+
+**Core (required, weeks 1–9, done in order):**
+
+| # | Module | Scope in core | Project |
+|---|--------|---------------|---------|
+| 1 | Linear Algebra | all 8 NBs (fast-track available) | Motion Capture Pose Estimator *(optional)* |
+| 2 | Statistics for AI | all 8 NBs (fast-track available) | Sensor Calibration with Uncertainty Quantification *(optional)* |
+| 3 | Least Squares | all 7 NBs | Camera Lens Calibration from Scratch **(required)** |
+| 4 | 3D Geometry | all 4 NBs | — (its `project/` dir hosts the Track A VO project) |
+| 5 | SO(3)/SE(3) and Lie Groups | NB01–05 only | — |
+| 6 | Kalman Filter | NB01–03 only (Bayes filter, KF, EKF) | — |
+
+**Advanced tracks (learner picks 2–3, after core):**
+
+| Track | Module content | Project | Prereq beyond core |
+|-------|---------------|---------|--------------------|
+| A — Visual SLAM | 5/NB06–07 (PnP + Bundle Adjustment) | ICP on SE(3) (`5/project`) + Monocular VO on KITTI (`4/project`) | — |
+| B — Multi-Sensor Fusion | 6/NB04–06 (UKF, fusion, particle filter) | Pedestrian Tracking with EKF + GPS/IMU Fusion | — |
+| C — Inertial Navigation | 7 (IMU noise model + Allan variance + preintegration) | Preintegration on KITTI Raw IMU/GPS Data | B recommended |
+| D — LiDAR SLAM | 8 | LiDAR Odometry on KITTI (LOAM-style) | C for NB06 |
+| E — Deep Learning | 10 | Learned Feature Matching (SuperPoint-style) | A recommended |
+| F — Classical ML *(optional)* | 11 | Fault Detection in Sensor Data | — |
+| Capstone | 9 (MAP + Factor Graphs) — done last, ties all modules together | — | any tracks |
+
+**Final assessment**: `FINAL_ASSESSMENT.md` at the repo root — Part A core exam (runnable pass/fail gates), Part B per-track project acceptance criteria, Part C capstone paper defense. Taken after Module 9.
 
 ## Running Notebooks
 
@@ -39,6 +52,9 @@ jupyter nbconvert --to notebook --execute "path/to/notebook.ipynb"
 - Notebooks are numbered and must be worked in order within a module.
 - Each notebook ends with exercises — complete them before moving on.
 - Projects are phase-based; phases described in `project/README.md`.
+- Every module has a `SELF_TEST.md` (closed-book Q&A, solutions in collapsed `<details>` blocks) — taken after the module's notebooks, before its project. Modules 5 and 6 split it into a core part and a track part.
+- Modules 3–8 have a `HINTS.md` with progressive (3-level) hints per notebook and project phase.
+- Modules 3, 5, 7, 8 have a `CHECKPOINT.md` with pass/fail code gates.
 
 ## Key Technical Constraints
 
@@ -58,7 +74,7 @@ jupyter nbconvert --to notebook --execute "path/to/notebook.ipynb"
            ├→ 4 (3D geometry NB01–04: camera model, epipolar, features, triangulation)
            │    └→ 5 (Lie groups NB01–05: SO(3), SE(3), manifold optimization)
            │         ├→ 5/NB06–07 (PnP + bundle adjustment — applied Lie groups)
-           │         │    └→ 5 project (visual odometry on KITTI)
+           │         │    └→ 4/project (visual odometry on KITTI — Track A)
            │         ├→ 6 (Kalman filter: EKF uses Jacobians from module 5)
            │         │    └→ 7/NB01–02 (IMU noise model + Allan variance)
            │         │         └→ 7/NB03–06 (IMU preintegration: Lie groups + KF payoff)
@@ -70,7 +86,7 @@ jupyter nbconvert --to notebook --execute "path/to/notebook.ipynb"
 
 ## External Datasets
 
-- **Modules 5 + 8 projects**: KITTI Odometry sequence 00 (~1.5 GB) — http://www.cvlibs.net/datasets/kitti/eval_odometry.php
+- **Modules 4 (VO) + 8 projects**: KITTI Odometry sequence 00 (~1.5 GB) — http://www.cvlibs.net/datasets/kitti/eval_odometry.php
 - **Module 5 ICP project**: Synthetic data provided; Stanford Bunny optional
 - **Module 7 project**: KITTI Raw 2011_10_03_drive_0027 (~200 MB oxts-only) — http://www.cvlibs.net/datasets/kitti/raw_data.php
 - **Module 10 project**: HPatches (evaluation); MegaDepth (training, optional)

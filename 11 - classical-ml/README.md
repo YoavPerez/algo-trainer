@@ -1,13 +1,13 @@
-# Appendix A: Classical Machine Learning
+# Track F: Classical Machine Learning
 
-> **Note for 3D imaging / SLAM researchers**: This module is optional. The core curriculum (modules 1–7) is self-contained for your domain. Come here if you need to build a classifier for a downstream task (object detection post-processing, place recognition, loop closure detection) or if you're curious about the statistical ML foundations underlying things like random forest-based loop detectors or SVM-based outlier classifiers.
+> **Note for 3D imaging / SLAM researchers**: This track is optional and off the SLAM path — the core plus Tracks A–D are self-contained for your domain. Come here if you need to build a classifier for a downstream task (object detection post-processing, place recognition, loop closure detection) or if you're curious about the statistical ML foundations underlying things like random forest-based loop detectors or SVM-based outlier classifiers.
 
 The bridge between statistical foundations and deep learning. These algorithms are still the right tool in most real engineering contexts: they're interpretable, data-efficient, and fast to train. Understanding them deeply also makes you a better deep learning practitioner — you'll recognize when a neural network is just doing logistic regression with extra steps.
 
 ## Structure
 
 ```
-2.5 - classical-ml/
+11 - classical-ml/
 ├── intro/          ← Background videos + sklearn quickstart
 ├── zero-to-hero/   ← 4 notebooks: logistic regression → trees → model selection → SVMs
 └── project/        ← Fault detection in industrial sensor data
