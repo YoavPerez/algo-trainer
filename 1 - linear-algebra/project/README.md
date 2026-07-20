@@ -55,20 +55,31 @@ Deliverable: A function `denoise_keypoints(sequence, k)` that returns the smooth
 
 ---
 
-### Phase 3: 3D Angle Estimation via Jacobian IK
-**Goal**: Given 2D projected positions, recover the 3D joint angles.
+### Phase 3: Joint-Angle Estimation via Jacobian IK
+
+> **Why 2D, not 3D.** Recovering *3D* joint angles from a *single* 2D view is ill-posed —
+> depth is ambiguous (the classic front/back flip), so many 3D poses reproject to the same
+> 2D keypoints, and `synthesize_pose_sequence` gives you only 2D positions with no 3D
+> ground truth to check against. So we solve the well-posed problem: fit the angles of a
+> **planar (2D) articulated skeleton** so its forward kinematics reproduce the observed 2D
+> keypoints. This is exactly the Jacobian IK from notebook 04, extended to a chain — and it
+> *is* checkable (the reprojection residual must go to zero). Lifting to true 3D angles needs
+> either multiple views or a known depth prior; treat that as the bonus below.
+
+**Goal**: Given 2D keypoints, recover the 2D joint angles that best reproduce them.
 
 Key questions to answer:
-- How do you model the projection from 3D joint positions to 2D image coordinates?
-- What is the Jacobian of this projection w.r.t. joint angles?
-- How do you iteratively solve for angles using the Jacobian pseudoinverse?
+- Write the forward kinematics `f(θ) → 2D joint positions` for a chain of bones (each bone
+  is a rotation by `θ_i` about its parent, then a translation of the bone length).
+- What is the Jacobian `∂f/∂θ` of the joint positions w.r.t. the angles?
+- How do you iteratively solve `θ ← θ + J⁺ (p_observed − f(θ))` using the Jacobian pseudoinverse?
 
 Hints:
-- Start with a simple orthographic projection (ignore camera intrinsics)
 - Use the arm IK approach from notebook 04, extended to multiple chained joints
-- Handle gimbal lock / singularities by adding a small damping term (DLS: damped least squares)
+- Handle near-singular configurations by adding a small damping term — `δθ = Jᵀ(JJᵀ + λ²I)⁻¹ e` (DLS: damped least squares). NB04 only shows the plain pseudoinverse `J⁺`; DLS is a one-line extension of it (add `λ²I` before inverting), not covered in the notebook.
+- Validate by checking the **reprojection residual** `‖f(θ*) − keypoints_2d‖` per joint
 
-Deliverable: A function `estimate_angles(keypoints_2d, skeleton_model)` that returns joint angles in degrees.
+Deliverable: A function `estimate_angles(keypoints_2d, skeleton_model)` that returns 2D joint angles in degrees, plus the final reprojection residual per joint.
 
 ---
 
@@ -164,7 +175,8 @@ def synthesize_pose_sequence(n_frames=100):
 
 - [ ] Phase 1: Transform matrices compose correctly (verify by checking root→wrist chain)
 - [ ] Phase 2: SVD denoising reduces noise without losing motion (plot singular value spectrum)
-- [ ] Phase 3: IK converges for at least the arm chain; handles near-singularities gracefully
+- [ ] Phase 3: 2D IK converges for the arm chain to reprojection residual < 1e-3 (of the coordinate scale); handles near-singularities gracefully via damping
 - [ ] Phase 4: PCA retains 90% of variance in ≤ 5 components
 - [ ] Phase 5: Animation runs without crashing and clearly shows each phase's output
 - [ ] Bonus: Apply to real MediaPipe output from your webcam
+- [ ] Bonus (hard): lift to true 3D angles using *two* synthetic views (stereo), or a known-depth prior — and show the single-view ambiguity explicitly

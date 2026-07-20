@@ -42,7 +42,7 @@ Deliverables:
 
 Key questions to answer:
 - What are the MLE estimates of `a`, `b`, `σ²`?
-- What are the 95% confidence intervals for `a` and `b`? (Use the standard error formula from notebook 06)
+- What are the 95% confidence intervals for `a` and `b`? (Standard error = std/√n is in NB05 §5; the full parameter covariance for a fit is in NB06 §4 — you need the **covariance**, not just the diagonal, for the next phase)
 - How well does the model fit? Report R², residual std, and a QQ-plot
 - Are the residuals Gaussian? (This validates the MLE approach)
 
@@ -58,6 +58,7 @@ Deliverables:
 Key questions to answer:
 - The inverse prediction is `T_hat = (r - b) / a`. But `a` and `b` are uncertain — how does that uncertainty propagate to `T_hat`?
 - Use the **error propagation formula** (notebook 05): `σ_T² ≈ (∂T/∂a)²σ_a² + (∂T/∂b)²σ_b² + (∂T/∂r)²σ_r²`
+- **But `â` and `b̂` from a line fit are strongly correlated** (typically `ρ ≈ −0.8`), so the diagonal-only formula above is incomplete. Add the cross term `2·(∂T/∂a)(∂T/∂b)·cov(a,b)`, or better, use the matrix form `σ_T² = Jθ Σθ Jθᵀ + (∂T/∂r)²σ_r²` where `Σθ` is the 2×2 parameter covariance from Phase 2 and `Jθ = [∂T/∂a, ∂T/∂b]`. Note the `Jθ Σθ Jθᵀ` term only captures the (correlated) uncertainty in `a, b`; you must still add the `(∂T/∂r)²σ_r²` term for the noise in the new reading `r` itself. Verify against a Monte-Carlo draw (from `Σθ` **and** the reading noise) — the diagonal-only version will be visibly off away from the data centroid.
 - When is the uncertainty in T large vs small? (Hint: think about what makes `(r-b)/a` more or less sensitive to errors)
 
 Deliverables:
@@ -85,7 +86,7 @@ Deliverables:
 
 Key questions to answer:
 - If you have prior estimates of `a`, `b` with known uncertainties, and you observe one new `(T, r)` pair, how do you update?
-- This is Bayesian linear regression: the posterior after n observations = prior × n new likelihoods
+- This is Bayesian linear regression: the posterior after n observations = prior × n new likelihoods. NB08 teaches the **batch** posterior (recomputes over all data); the **recursive/online** form (posterior becomes the next prior, updated without refitting) is not in the notebooks — derive it here. It's the same Gaussian conjugate update the Kalman filter uses in Module 6.
 - How quickly do the confidence intervals shrink as you add more data? (The `1/√n` rate from the CLT)
 
 Deliverables:

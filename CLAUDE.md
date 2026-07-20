@@ -60,7 +60,7 @@ jupyter nbconvert --to notebook --execute "path/to/notebook.ipynb"
 
 - **Module 3**: no OpenCV in the solver — implement DLT and Gauss-Newton from scratch. OpenCV for verification only.
 - **Module 5**: implement `exp`/`log` maps from scratch; `spatialmath-python` for verification only. NB06–07 (PnP, bundle adjustment) moved here from Module 4 — do all of NB01–05 before NB06.
-- **Module 7**: all rotation integration via `exp_so3` — never add rotation vectors directly. NB01–02 (IMU noise + Allan variance) moved here from Module 6 — start Module 7 with these.
+- **Module 7**: all rotation integration via `exp_so3` — never add rotation vectors directly. (Sole exception: the *deliberately wrong* naive-Euler baseline in `7/project` Phase 2, which adds rotation directly precisely to demonstrate the drift/orthogonality failure.) NB01–02 (IMU noise + Allan variance) moved here from Module 6 — start Module 7 with these.
 - **Module 8**: open3d used for visualization and verification; NDT/GICP Jacobians implemented from scratch.
 - **Module 10**: PyTorch only.
 - Kalman filter module uses `filterpy` for cross-checking; core implementations are pure NumPy.

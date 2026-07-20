@@ -38,6 +38,28 @@ scan0 = load_velodyne_scan(scan_paths[0])
 print(f'Scan 0: {scan0.shape[0]} points, range: [{scan0[:, :3].min():.1f}, {scan0[:, :3].max():.1f}] m')
 ```
 
+> **Important — ring index and per-point time are NOT in the file.** The Odometry
+> `velodyne/*.bin` is only `[x, y, z, intensity]`: there is no per-point ring ID (needed
+> in Phases 1–2) and no per-point timestamp (needed for deskewing in Phase 5). You must
+> **reconstruct** both from geometry. (Alternatively, use the KITTI **raw** dataset, whose
+> `velodyne_points/timestamps_{start,end}.txt` give the sweep start/end times per scan.)
+>
+> ```python
+> def recover_ring_and_time(scan_xyz, n_beams=64, sweep_time=0.1):
+>     x, y, z = scan_xyz[:, 0], scan_xyz[:, 1], scan_xyz[:, 2]
+>     # Ring: bin the elevation angle into n_beams beams (HDL-64E spans +2° .. -24.8°).
+>     # NOTE: this uniform binning is approximate — the HDL-64E has two vertical blocks with
+>     # different angular spacing (~1/3° upper, ~1/2° lower), so beams near the block boundary
+>     # can be mis-binned. For sharper rings, snap elevation to the sensor's known beam-angle table.
+>     elev = np.rad2deg(np.arctan2(z, np.sqrt(x**2 + y**2)))
+>     ring = np.clip(((elev - (-24.8)) / (2.0 - (-24.8)) * (n_beams - 1)).round(), 0, n_beams - 1).astype(int)
+>     # Per-point time: the Velodyne sweeps clockwise; azimuth maps linearly to [0, sweep_time]
+>     az = np.arctan2(y, x)                     # (-pi, pi]
+>     frac = (np.pi - az) / (2 * np.pi)         # 0 at sweep start .. 1 at sweep end
+>     t_point = frac * sweep_time
+>     return ring, t_point
+> ```
+
 ---
 
 ## Project Phases
@@ -60,6 +82,8 @@ Deliverables:
 
 ### Phase 2: Feature Extraction (Edge and Plane Points)
 **Goal**: Implement LOAM-style curvature-based feature classification.
+
+> Note: NB03/NB05 classify edge vs plane by **eigenvalue** features of the local neighborhood (`linearity = (λ₀−λ₁)/λ₀`, `planarity = (λ₁−λ₂)/λ₀`). The **LOAM ring-curvature** metric below is only an NB05 *exercise* — implement it here and compare it against the eigenvalue method you saw in the notebooks.
 
 The LOAM curvature for point $i$ in a scan line:
 
@@ -108,6 +132,8 @@ Deliverables:
 ### Phase 3: Point-to-Edge and Point-to-Plane Registration
 **Goal**: Implement the two LOAM residuals and their Jacobians.
 
+> Coverage note: **point-to-plane** GN on SE(3) is worked in NB05 (`gn_se3_icp` / point-to-plane); the **point-to-edge (point-to-line)** residual and its Jacobian are only an NB05 *exercise*. Derive the edge Jacobian here and verify it with finite differences (below). See the convention note under the point-to-plane Jacobian regarding left- vs right-perturbation.
+
 **Point-to-edge residual**: given a source edge point $p$ and a target edge line defined by two points $q_1, q_2$:
 
 $$r_{edge}(T) = \frac{\|(Tp - q_1) \times (Tp - q_2)\|}{\|q_2 - q_1\|}$$
@@ -116,14 +142,14 @@ $$r_{edge}(T) = \frac{\|(Tp - q_1) \times (Tp - q_2)\|}{\|q_2 - q_1\|}$$
 
 $$r_{plane}(T) = n^\top (Tp - q)$$
 
-Both residuals depend on $T \in SE(3)$. Taking the derivative via the SE(3) perturbation model:
+Both residuals depend on $T \in SE(3)$. Taking the derivative via a **left** SE(3) perturbation $T \leftarrow \exp([\delta]_\times)\,T$:
 
-$$\frac{\partial r_{plane}}{\partial \delta} = n^\top \frac{\partial (T \exp([\delta]_\times) p)}{\partial \delta}\bigg|_{\delta=0} = n^\top [-(Tp)_\times, I_{3\times3}]$$
+$$\frac{\partial r_{plane}}{\partial \delta} = n^\top \frac{\partial (\exp([\delta]_\times)\,T p)}{\partial \delta}\bigg|_{\delta=0} = n^\top [-(Tp)_\times,\; I_{3\times3}]$$
 
 ```python
 def point_to_plane_jacobian(T_Rp, n):
     """
-    Jacobian of point-to-plane residual w.r.t. SE(3) perturbation [δφ, δt].
+    Jacobian of point-to-plane residual w.r.t. a LEFT SE(3) perturbation, order [δφ, δt].
     T_Rp: (3,) transformed point R·p + t
     n:    (3,) plane normal
     Returns: (1, 6) Jacobian row
@@ -136,7 +162,7 @@ def point_to_plane_jacobian(T_Rp, n):
     return np.concatenate([J_rot, J_trans])[None, :]  # (1, 6)
 ```
 
-Verify both Jacobians against finite differences before using them in the optimizer.
+> **Convention warning — this project vs. the notebooks.** The Jacobian above is the **left-perturbation** form, ordered `[rotation, translation]`. You **must** pair it with a left-multiply update `T ← exp([δ]×)·T` (equivalently `R ← exp_so3(δφ)·R`), exactly as the Module 5 ICP project does. **Module 8 NB05 uses the opposite convention**: a right-multiply update `T = T @ exp_se3(δξ)` with the twist ordered `[translation, rotation]`, which flips the sign of the rotation block to `−(Tp×n) → np.cross(-ps, n)`. Both are correct *when the Jacobian and the update match*; pairing a left Jacobian with a right update (or vice-versa) diverges. Pick one convention and use it consistently. Always verify against finite differences before trusting it in the optimizer.
 
 Deliverables:
 - Jacobian verification: `max|J_analytical - J_numerical| < 1e-5` on 100 random poses
@@ -239,6 +265,6 @@ Deliverables:
 
 ---
 
-## Connection to Module 9 (Deep Learning)
+## Connection to Module 10 (Deep Learning)
 
-The edge and plane feature extraction in Phase 2 is hand-crafted (curvature threshold). This is exactly what deep learning replaces in modern systems — PointNet, PointNet++, and learned LiDAR descriptors learn which geometric patterns are discriminative for matching, rather than relying on manually defined curvature. The module 9 project (learned feature matching) is the visual analog; the same principle applies directly to point clouds.
+The edge and plane feature extraction in Phase 2 is hand-crafted (curvature threshold). This is exactly what deep learning replaces in modern systems — PointNet, PointNet++, and learned LiDAR descriptors learn which geometric patterns are discriminative for matching, rather than relying on manually defined curvature. The module 10 project (learned feature matching) is the visual analog; the same principle applies directly to point clouds.

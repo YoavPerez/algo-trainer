@@ -88,9 +88,14 @@ Deliverables:
 **Goal**: Integrate the IMU naively and quantify how fast it drifts.
 
 ```python
-def euler_dead_reckoning(accel, gyro, dt_arr, R0=np.eye(3), v0=np.zeros(3), p0=np.zeros(3)):
+def euler_dead_reckoning(accel, gyro, dt_arr, bias_a=np.zeros(3),
+                         R0=np.eye(3), v0=np.zeros(3), p0=np.zeros(3)):
     """
-    Naive Euler integration: treat rotation vector as additive.
+    NAIVE Euler integration: the rotation is updated additively (R + R·hat(w)·dt),
+    which leaves the SO(3) manifold and lets ||RᵀR - I|| grow. This is the WRONG
+    baseline you compare against on-manifold integration in assessment C-2 — the whole
+    point is to watch it drift faster and lose orthogonality. (`hat` is the skew/⌃
+    operator from Module 5 NB02; this matches the naive update in NB03.)
     Returns positions (N, 3).
     """
     R, v, p = R0.copy(), v0.copy(), p0.copy()
@@ -98,13 +103,12 @@ def euler_dead_reckoning(accel, gyro, dt_arr, R0=np.eye(3), v0=np.zeros(3), p0=n
     g = np.array([0, 0, -9.81])
 
     for k, dt in enumerate(dt_arr):
-        # Naive rotation update (WRONG: adds rotation vectors)
-        phi_increment = gyro[k] * dt
-        R = R @ exp_so3(phi_increment)      # actually this part is correct...
-        # ... but try the fully naive version too:
-        # R_mat = R + skew(gyro[k]) @ R * dt  # ← this breaks orthogonality
+        # Naive rotation update (WRONG on purpose: this breaks orthogonality over time).
+        R = R + R @ hat(gyro[k]) * dt          # body-frame placement, as in NB03
+        # The correct on-manifold version — for your side-by-side comparison — is:
+        #     R = R @ exp_so3(gyro[k] * dt)
 
-        a_world = R @ (accel[k] - bias_a_est) + g
+        a_world = R @ (accel[k] - bias_a) + g
         v = v + a_world * dt
         p = p + v * dt
         positions.append(p.copy())
@@ -160,8 +164,11 @@ class PreintegratedIMU:
         Jr = right_jacobian_so3(w * dt)    # right Jacobian (module 5, NB 04)
         self.Delta_R = self.Delta_R @ dR
 
-        # Propagate covariance (Φ matrix from Forster eq. 20)
-        # ... your implementation using Jr and the noise model
+        # Propagate covariance: Σ ← A Σ Aᵀ + B Q_imu Bᵀ, with the transition matrix A and
+        # noise-input matrix B linearized as in NB05 (Forster et al. 2017, §IV / eq. 12).
+        # The rotation block of A uses the right Jacobian Jr computed above (NB05's demo
+        # approximates it as ≈I for small dt — use the full Jr here and check against the
+        # Monte-Carlo covariance in the Phase-3 checklist).
         self.dt_sum += dt
 
     def bias_corrected(self, delta_ba, delta_bg):

@@ -4,6 +4,16 @@
 
 This is the core of every vision-based SLAM frontend: detect features, match them across frames, triangulate the scene, estimate pose, repeat.
 
+> **Prerequisite — this is a Track A project, not a Module 4 core project.** The pipeline
+> below uses **PnP** (Phase 3) and **bundle adjustment** (Phase 4), which are taught in
+> **Module 5, NB06–07**. Do all of the core (through Module 6) *and* Module 5 NB06–07
+> before starting this. It lives in the Module 4 directory only because it builds directly
+> on the epipolar geometry, feature matching, and triangulation from Module 4 NB01–04.
+>
+> **Scope:** the graded evaluation (`FINAL_ASSESSMENT` A-2) uses **frames 0–1000** of
+> sequence 00. Running the full ~4500-frame sequence is optional (and slower, especially
+> with per-window BA).
+
 ---
 
 ## What You're Building
@@ -84,6 +94,8 @@ print(f'Loaded {len(img_paths)} frames, K=\n{K}')
 ### Phase 1: Feature Tracking Pipeline
 **Goal**: Reliably track features across consecutive frames.
 
+> Note: NB03 teaches **SIFT** + Lowe's ratio test; **ORB** appears only as an NB03 exercise and **KLT optical flow is not covered in Module 4** at all. Both are used below as drop-in OpenCV calls — treat them as new API to pick up here, not something you saw derived. (SIFT is a perfectly good third option to compare against.)
+
 Two strategies — implement and compare both:
 
 **Option A — Detect-then-match** (ORB + brute-force matching):
@@ -146,6 +158,13 @@ Deliverables:
 3. The ratio of median depths gives the relative scale between the two motion steps
 4. Alternatively: if you have stereo images, use the right camera at each step to get metric scale
 
+> **Reality check on monocular scale.** The median-depth-ratio trick recovers only *relative*
+> scale between steps and drifts badly over a long run — do not expect metrically accurate
+> absolute positions from it. The two reliable options for the graded metric (`FINAL_ASSESSMENT`
+> A-2) are: (a) use the **stereo** right camera for metric scale, or (b) keep monocular but
+> report ATE **after Sim(3)/scale alignment** to ground truth, which absorbs the unknown global
+> scale. The "scale stable" checklist item below applies to the *relative* scale per step.
+
 **Trajectory integration:**
 ```python
 T_global = np.eye(4)   # world frame = first camera frame
@@ -161,7 +180,7 @@ for R_rel, t_rel, scale in relative_poses_with_scale:
 
 Key questions:
 - Does scale drift over the sequence? (Plot estimated scale per frame — it should be ~constant if working correctly.)
-- After 4500 frames, what is your final position error in meters vs. GPS?
+- Over frames 0–1000, what is your final position error vs. GPS (report ATE RMSE after Sim(3)/scale alignment, or relative translation drift %)?
 
 Deliverables:
 - Top-down trajectory plot: estimated vs. ground truth (overlay them)

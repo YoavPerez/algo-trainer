@@ -14,7 +14,7 @@ A calibration system that takes as input:
 
 And produces as output:
 - Camera intrinsics: `fx, fy, cx, cy`
-- Distortion coefficients: `k1, k2` (radial), `p1, p2` (tangential)
+- Distortion coefficients: `k1, k2` (radial). *(Tangential `p1, p2` are an optional extension — the model, parameter vector, and starter code below use radial-only.)*
 - Per-image extrinsics: rotation and translation of the board relative to the camera
 - Uncertainty estimates: confidence intervals on all parameters
 - Reprojection error: how well the calibrated model explains the observations
@@ -69,13 +69,13 @@ Deliverables:
 **Goal**: Get a good initial guess for the intrinsics using the Direct Linear Transform before nonlinear refinement.
 
 Key tasks:
-- For each image, compute the homography `H` from board plane to image (8+ point DLT)
-- Extract intrinsic parameters from the homographies using Zhang's method (linear system)
+- For each image, compute the homography `H` from board plane to image (8+ point DLT — the DLT is in NB07). Since Phase 1 injected ~5% outlier corners, wrap the DLT in RANSAC (NB07) here, or the linear estimate and Zhang's step will be corrupted before you ever reach the Phase-4 robust refinement.
+- Extract intrinsic parameters from the homographies using **Zhang's method** (linear system built from the constraints `hᵢᵀ B hⱼ`). Note: Zhang's method is **not covered in the notebooks** — derive it here from the two constraints per homography (orthonormality of the rotation columns); it's the one genuinely new technique in this project.
 - This gives `[fx, fy, cx, cy]` — no distortion yet
 
 Key questions:
 - What is the condition number of the DLT system? How many images are needed for a well-conditioned system?
-- How far is the linear estimate from the true intrinsics?
+- How far is the linear estimate from the true intrinsics? (Expect `fx, fy` within ~5–10%, but the **principal point `cx, cy` can be off by 10–40%** — Zhang's linear method ignores lens distortion, so it biases the principal point. This is normal and is exactly what Phase 3 fixes.)
 
 Deliverables:
 - Function `compute_homography(pts_src, pts_dst)` → 3×3 H (DLT)
@@ -92,7 +92,10 @@ Key tasks:
 - Parameter vector: `θ = [fx, fy, cx, cy, k1, k2, r1_1, t1_1, ..., r10_6, t10_6]`
 - Derive the full Jacobian `∂r/∂θ` analytically (chain rule through the projection pipeline)
 - Verify Jacobian with finite differences before running the solver
-- Solve with `scipy.optimize.least_squares`
+- Solve with **your own Gauss-Newton / Levenberg-Marquardt loop** from NB03–04 (this is the
+  point of the module — and `FINAL_ASSESSMENT` Gate 2 requires GN written from scratch, *no*
+  `scipy.optimize`). Add LM damping for robustness. Use `scipy.optimize.least_squares` only as
+  an optional end-of-phase cross-check that your solver reached the same minimum.
 
 Key questions:
 - How many parameters total? How many residuals?
@@ -194,7 +197,7 @@ def generate_checkerboard(rows=6, cols=7, square_size=25.0):
 ## Evaluation Checklist
 
 - [ ] Phase 1: `project_points` matches OpenCV `cv2.projectPoints` to within 1e-6 pixels (no OpenCV in your solver, but use it for verification)
-- [ ] Phase 2: Linear estimate within 5% of true intrinsics for `fx, fy, cx, cy`
+- [ ] Phase 2: Linear estimate of `fx, fy` within ~10% of truth. (Do **not** expect `cx, cy` within 5% — the linear estimate ignores distortion, so the principal point is routinely 10–40% off; that's what Phase 3 corrects. On distortion-free synthetic data all four should come within ~1%.)
 - [ ] Phase 3: Final reprojection error < 0.5 pixels RMS on noiseless data; < 1.0 pixel RMS on noisy data
 - [ ] Phase 3: Jacobian verification: `max|J_analytical - J_numerical| < 1e-4`
 - [ ] Phase 4: Outlier detection flags ≥ 80% of injected outliers with ≤ 10% false alarm rate
@@ -204,9 +207,11 @@ def generate_checkerboard(rows=6, cols=7, square_size=25.0):
 
 ## Connection to the Notebooks
 
+*(NB numbers below are by file: `01`…`07`. Note the notebooks' internal H1 titles are off-by-one — `05_robust_least_squares` is titled "Notebook 6", etc. — so cite by filename, not by internal title.)*
+
 | Phase | Concepts from notebooks |
 |---|---|
 | Phase 1 | Nonlinear model, residual setup (NB 02) |
-| Phase 2 | Linear LS, rank-deficient systems (NB 01) |
-| Phase 3 | Gauss-Newton, LM, analytical Jacobian (NB 03, 04, 05) |
-| Phase 4 | Robust LS, IRLS, outlier detection (NB 06) |
+| Phase 2 | Linear LS / SVD null-space (NB 01); homography DLT (NB 07); **Zhang's method — not in the notebooks, derived here** |
+| Phase 3 | Analytical Jacobian (NB 02), Gauss-Newton (NB 03), LM (NB 04) |
+| Phase 4 | Robust LS / IRLS / Huber (NB 05); outlier detection / RANSAC (NB 05 §5, NB 07) |

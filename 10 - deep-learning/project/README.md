@@ -106,6 +106,8 @@ class FeatureNet(nn.Module):
 
 ## Loss Functions
 
+> **Coverage note.** The M10 notebooks teach the CNN encoder (NB05), the training loop (NB04), and BCE-with-logits (NB08) — enough for the detector head. But **metric learning** (learning an embedding where matching descriptors are close), **triplet / margin-ranking loss**, and **hard-negative mining** are *not* taught anywhere in Module 10 — every notebook loss is MSE/BCE/cross-entropy. Likewise **t-SNE** (Phase 4) isn't covered. Treat the descriptor loss below as new material: the idea is a contrastive objective — pull the true correspondence's descriptors together (`pos_dist`) and push the hardest wrong match apart (`neg_dist`, the max-similarity non-match). If this is your first metric-learning loss, read the SuperPoint paper (linked at the end) before Phase 1.
+
 **Detector loss** — weighted binary cross-entropy against projected GT keypoints:
 ```python
 def detector_loss(pred, gt):
@@ -130,8 +132,21 @@ def descriptor_loss(desc_A, desc_B, matches, margin=0.2):
 ### Phase 1: Train the Network
 **Goal**: Get the detector and descriptor network training stably.
 
+> **Where do the detector's ground-truth keypoints come from?** `detector_loss` needs a
+> target heatmap `gt`, and real images don't ship with keypoint labels. Use a bootstrap:
+> run a **classical corner detector** (`cv2.goodFeaturesToTrack` or FAST) on the base image
+> to get pseudo-GT keypoints, rasterize them into the `H/8 × W/8` target heatmap, and for the
+> paired image warp those same points by the known homography `H`. The descriptor's positive
+> matches come from the same warp (a point and its `H`-mapped location correspond). This is
+> the minimal viable supervision; the full self-supervised recipe (MagicPoint on synthetic
+> shapes + homographic adaptation) is the Phase-1 bonus below.
+>
+> **Compute:** 50 epochs is a GPU-scale job (CUDA/MPS). On CPU, cut to a few epochs on a
+> small subset just to prove the loss decreases and the heatmap sharpens — the goal here is a
+> working pipeline, not a SOTA model.
+
 Requirements:
-- Train for 50 epochs on synthetic pairs (or MegaDepth)
+- Train for 50 epochs on synthetic pairs (or MegaDepth) — see the compute note above
 - Monitor detector loss and descriptor loss separately
 - Visualize detected keypoints and descriptor similarity maps at epochs 1, 10, 50
 

@@ -19,8 +19,10 @@ def generate_pedestrian_trajectory(T=120, dt=0.1, seed=0):
     """
     Simulate a pedestrian making turns and stops.
     Returns: true_states [T, 4] = [x, y, vx, vy],
-             gps_measurements [T//10, 2],
-             imu_measurements [T, 2]
+             gps         [n_gps, 2]  (GPS fixes, one every 10 steps),
+             imu         [T, 2]      (accelerometer [ax, ay]),
+             gps_times   [n_gps]     (step index of each GPS fix),
+             dt          (scalar timestep)
     """
     np.random.seed(seed)
     # Velocity plan: walk, turn, stop, sprint
@@ -92,6 +94,11 @@ Extend the state to `[x, y, θ, v]` (position + heading + speed). Use the CTRV m
 
 $$x' = x + v\cos\theta \cdot dt, \quad y' = y + v\sin\theta \cdot dt, \quad \theta' = \theta + \omega \cdot dt$$
 
+> **Read this before you tune for hours.** The update needs a turn rate `ω`, but the state `[x, y, θ, v]` doesn't contain one and the simulated IMU only gives `[ax, ay]` (no gyro) — so `ω` has no source. NB03 sidesteps this by hardcoding a *constant known* `ω=0.15` on a circular path; the pedestrian trajectory here turns, goes straight, **and fully stops** (where heading θ becomes unobservable), so a fixed ω doesn't fit. You have three honest options, none of which is guaranteed to beat the linear KF on this data:
+> - **(a)** Add `ω` to the state → 5-state CTRV `[x,y,θ,v,ω]`, estimating the turn rate from the GPS track.
+> - **(b)** Treat `ω` as a known input by numerically differencing the GPS heading, and feed it like NB03's known ω. (Caveat: GPS here is σ=2.5 m and only every 10 steps, so a raw heading difference is almost pure noise — this needs heavy smoothing and is still weak. Option (a) is the more honest fix.)
+> - **(c)** Accept that CTRV is the wrong model for this piecewise-Cartesian data and use Phase 3 to *show why*: on a smoothly-turning trajectory CTRV wins; on this one (with a hard stop) it doesn't clearly beat the Phase-2 linear KF. **Treat "EKF < 1.5 m" as aspirational, not a hard gate** — measured, the linear KF already reaches ~1.8 m and a proper 5-state CTRV EKF lands around 3 m here. Report the comparison and explain the mismatch; that analysis is the real deliverable.
+
 **Challenges to address**:
 1. Derive the Jacobian `F = ∂f/∂x` analytically (do not use finite differences for the final version)
 2. Verify your Jacobian against numerical finite differences
@@ -149,7 +156,7 @@ Simulate a 15-second GPS outage from t=40s to t=55s.
 |---|---|---|
 | 1 Dead reckoning | 15 | Clean code, correct integration, drift quantified |
 | 2 Linear KF | 20 | Correct matrix derivations, tuned Q/R, RMSE < 2m |
-| 3 EKF | 30 | Correct Jacobian, verified, RMSE < 1.5m |
+| 3 EKF | 30 | Correct Jacobian, verified; wraparound handled; **CTRV-vs-KF comparison + honest explanation of the ω/model mismatch** (RMSE < 1.5 m is aspirational, not required on this data — see Phase 3 note) |
 | 4 Sensitivity | 15 | Heatmap, correct interpretation |
 | 5 Dropout | 20 | Uncertainty growth visible, monitor implemented |
 | **Bonus** | +15 | Real data tested, failure modes discussed |

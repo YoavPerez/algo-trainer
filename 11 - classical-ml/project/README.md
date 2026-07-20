@@ -32,69 +32,69 @@ from sklearn.preprocessing import StandardScaler
 def generate_fault_dataset(n_samples=2000, window=20, seed=42):
     """
     Generate multivariate sensor data with 4 fault classes.
-    
+
+    Deliberately realistic-hard: classes are IMBALANCED (normal dominates, electrical
+    faults are rare) and OVERLAPPING (per-sample fault `severity` scales the distinctive
+    signal, so many early/subtle faults sit close to normal).
+    Raw windows give ~0.77 macro-F1; good feature engineering lifts that to ~0.88 — so the
+    feature-engineering, model-comparison, tuning, and cost-sensitive phases all matter.
+
     Channels:
         0: vibration (g)
         1: temperature (°C, normalized)
         2: current draw (A, normalized)
         3: acoustic emission (normalized)
-    
+
     Returns X: (n_samples, window * 4), y: (n_samples,)
     """
-    np.random.seed(seed)
-    X_list, y_list = [], []
-    
-    samples_per_class = n_samples // 4
-    
-    for label in range(4):
-        for _ in range(samples_per_class):
+    rng = np.random.default_rng(seed)
+    proportions = [0.50, 0.22, 0.18, 0.10]                # imbalanced (normal-dominant)
+    counts = [int(round(n_samples * p)) for p in proportions[:-1]]
+    counts.append(n_samples - sum(counts))               # last class takes the remainder,
+    X_list, y_list = [], []                              # so the counts sum to n_samples exactly
+
+    for label, n_cls in enumerate(counts):
+        for _ in range(n_cls):
             t = np.linspace(0, 1, window)
-            
-            if label == 0:  # Normal
-                vib   = 0.3 * np.sin(2*np.pi*5*t) + np.random.randn(window)*0.05
-                temp  = 0.5 + np.random.randn(window)*0.02
-                curr  = 0.6 + np.random.randn(window)*0.03
-                acous = 0.1 + np.random.randn(window)*0.02
-                
-            elif label == 1:  # Bearing wear — elevated vibration, slight temp rise
-                vib   = 0.3*np.sin(2*np.pi*5*t) + 0.4*np.sin(2*np.pi*23*t) + np.random.randn(window)*0.08
-                temp  = 0.55 + 0.05*t + np.random.randn(window)*0.03
-                curr  = 0.62 + np.random.randn(window)*0.04
-                acous = 0.2 + 0.1*t + np.random.randn(window)*0.05
-                
-            elif label == 2:  # Overheating — normal vibration, high temp, low current
-                vib   = 0.3*np.sin(2*np.pi*5*t) + np.random.randn(window)*0.05
-                temp  = 0.85 + 0.1*t + np.random.randn(window)*0.04
-                curr  = 0.45 - 0.05*t + np.random.randn(window)*0.03
-                acous = 0.12 + np.random.randn(window)*0.03
-                
-            else:  # label == 3: Electrical fault — intermittent current spikes
-                vib   = 0.3*np.sin(2*np.pi*5*t) + np.random.randn(window)*0.06
-                temp  = 0.52 + np.random.randn(window)*0.03
-                spike_times = np.random.choice(window, size=3, replace=False)
-                curr  = 0.6 + np.random.randn(window)*0.04
-                curr[spike_times] += np.random.uniform(0.5, 1.2, 3)
-                acous = 0.15 + np.random.randn(window)*0.04
-                acous[spike_times] += 0.3
-            
-            sample = np.column_stack([vib, temp, curr, acous]).flatten()
-            X_list.append(sample)
+            sev = rng.uniform(0.2, 1.0)   # fault severity: many samples are subtle/early
+
+            # Shared, noisier baseline so the classes overlap
+            vib   = 0.3 * np.sin(2*np.pi*5*t) + rng.standard_normal(window)*0.10
+            temp  = 0.50 + rng.standard_normal(window)*0.04
+            curr  = 0.60 + rng.standard_normal(window)*0.05
+            acous = 0.12 + rng.standard_normal(window)*0.04
+
+            if label == 1:      # Bearing wear — weak high-freq vibration, slight temp/acoustic rise
+                vib   += sev * 0.18 * np.sin(2*np.pi*23*t)
+                temp  += sev * 0.04 * t
+                acous += sev * 0.06 * t
+            elif label == 2:    # Overheating — temp up, current down (subtle; overlaps normal)
+                temp  += sev * 0.15 * t + sev * 0.06
+                curr  -= sev * 0.06 * t
+            elif label == 3:    # Electrical fault — intermittent current/acoustic spikes (1–3 per window)
+                n_spikes = rng.integers(1, 4)   # always >=1 spike, so a fault window is never identical to Normal
+                sp = rng.choice(window, size=n_spikes, replace=False)
+                curr[sp]  += sev * rng.uniform(0.25, 0.7, n_spikes)
+                acous[sp] += sev * 0.15
+            # label == 0: Normal — baseline only
+
+            X_list.append(np.column_stack([vib, temp, curr, acous]).flatten())
             y_list.append(label)
-    
+
     X = np.array(X_list)
     y = np.array(y_list)
-    
-    # Shuffle
-    idx = np.random.permutation(len(y))
+    idx = rng.permutation(len(y))
     return X[idx], y[idx]
 
 X, y = generate_fault_dataset(n_samples=2000)
-print(f'X shape: {X.shape}, class counts: {np.bincount(y)}')
+print(f'X shape: {X.shape}, class counts: {np.bincount(y)}')  # imbalanced, e.g. [1000 440 360 200]
 ```
 
 ---
 
 ## Project Phases
+
+> **What this project uses that Module 11's notebooks don't cover.** The M11 notebooks teach the *models* (logistic regression, trees, random forest, gradient boosting, SVM) and *model selection* (CV, `GridSearchCV`) on ready-made feature matrices. This project adds several things you'll have to bring from elsewhere or pick up here: (1) **statistical + FFT feature extraction** from raw signals — the statistical moments lean on the statistics module (mean/variance/RMS), but **FFT/spectral features are taught nowhere in this course**; implement them here with `np.fft.rfft`; (2) **`f1_score` / `classification_report` / `confusion_matrix`** and `cross_val_score(..., scoring='f1_macro')` — the notebooks only ever use `accuracy_score`; (3) **`StratifiedKFold`** (NB03 shows plain `KFold`); (4) **cost-sensitive evaluation** (a cost matrix — not taught anywhere); (5) **`joblib.dump`** for model persistence. Also, "gradient boosting (XGBoost)" in Phase 3 — NB02 teaches sklearn's `GradientBoostingClassifier`; if you `import xgboost` you're using an untaught library (fine, but know it's a substitution, and sklearn's version is a valid choice).
 
 ### Phase 1: EDA and Feature Engineering
 **Goal**: Don't feed raw sensor windows to a classifier. Extract features that capture what's physically meaningful.

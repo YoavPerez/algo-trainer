@@ -110,17 +110,19 @@ Deliverables:
 ### Phase 2: SE(3) Gauss-Newton ICP (Point-to-Plane)
 **Goal**: Replace the SVD step with Gauss-Newton optimization on SE(3) using the perturbation model from notebook 05. Use point-to-plane distance (faster convergence than point-to-point).
 
+> **Two heads-ups before you start.** (1) NB05 works out point-to-**point** GN ICP (`gn_se3_icp`, residual `T·pᵢ − qᵢ`); the scalar point-to-**plane** residual `nᵢ·(T·pᵢ − qᵢ)` here is new — you're extending the same machinery. (2) **Convention:** this section uses a **left** perturbation `T ← exp([δ]×)·T` with ordering `[rotation, translation]`, so the update is a *left*-multiply `R = exp_so3(δφ)·R`. NB05 instead uses a *right*-multiply update `T = T @ exp_se3(δξ)` with ordering `[translation, rotation]` — the opposite convention. Either is fine, but the Jacobian and the update must match; mixing them (e.g. this left Jacobian with a right-multiply `R = R @ exp_so3(δφ)`) diverges.
+
 Point-to-plane residual for correspondence `(pᵢ, qᵢ, nᵢ)` (nᵢ is the surface normal at qᵢ):
 ```
 rᵢ(T) = nᵢ · (T·pᵢ - qᵢ)    (scalar residual)
 ```
 
-Jacobian of `rᵢ` w.r.t. the SE(3) perturbation `δ = [δφ, δt] ∈ ℝ⁶`:
+Jacobian of `rᵢ` w.r.t. a **left** SE(3) perturbation `T ← exp([δ]×)·T`, `δ = [δφ, δt] ∈ ℝ⁶`:
 ```
-∂rᵢ/∂δ = nᵢ · [-(Rpᵢ)×,  I]    (1×6 row)
+∂rᵢ/∂δ = nᵢ · [-(T·pᵢ)×,  I]    (1×6 row)
 ```
 
-where `[v]×` is the skew-symmetric matrix of `v`. This is the right Jacobian of SE(3) applied to a linear function of the transformed point.
+where `T·pᵢ = R·pᵢ + t` is the **transformed** point (not `R·pᵢ`) and `[v]×` is the skew-symmetric matrix of `v`. Note `nᵢ·[-(T·pᵢ)×] = (T·pᵢ) × nᵢ` as a row vector — this is the standard point-to-plane Jacobian, identical to the one derived in Module 8's LiDAR project.
 
 ```python
 def icp_point_to_plane_gn(P, Q, normals_Q, max_iters=20):
@@ -138,15 +140,19 @@ def icp_point_to_plane_gn(P, Q, normals_Q, max_iters=20):
         r = np.zeros(len(correspondences))
         
         for i, (pi_t, qi, ni) in enumerate(correspondences):
-            J[i, :3] = np.cross(ni, pi_t)   # ∂r/∂δφ
+            J[i, :3] = np.cross(pi_t, ni)   # ∂r/∂δφ = -nᵢ·[T·pᵢ]×  = (T·pᵢ) × nᵢ
             J[i, 3:] = ni                    # ∂r/∂δt
             r[i]     = ni @ (pi_t - qi)
         
-        # Gauss-Newton step: solve (JᵀJ)δ = -Jᵀr
-        delta = np.linalg.solve(J.T @ J, -J.T @ r)
+        # Gauss-Newton step: solve (JᵀJ + λI)δ = -Jᵀr  (small λ damps rank-deficient
+        # configurations — e.g. a flat patch where all normals are near-parallel — which
+        # would otherwise make JᵀJ singular and np.linalg.solve raise LinAlgError)
+        delta = np.linalg.solve(J.T @ J + 1e-9 * np.eye(6), -J.T @ r)
         
-        # Update on SE(3): R_new = R · exp([δφ]×), t_new = t + δt
-        R = R @ exp_so3(delta[:3])
+        # Update on SE(3), LEFT perturbation: R_new = exp([δφ]×) · R, t_new = t + δt
+        # (The Jacobian above is derived for the left perturbation, so the update must
+        #  left-multiply. Pairing it with a right-multiply R @ exp(...) diverges.)
+        R = exp_so3(delta[:3]) @ R
         t = t + delta[3:]
     
     return R, t
