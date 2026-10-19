@@ -22,7 +22,7 @@ Every modern SLAM paper uses a third framework that unifies and generalizes both
 ```
 9 - map-and-factor-graphs/
 ├── intro/          ← The unifying picture; key notation used in papers
-└── zero-to-hero/   ← 3 notebooks: MAP estimation → factor graphs → reading GTSAM papers
+└── zero-to-hero/   ← 4 notebooks: MAP estimation → factor graphs → reading GTSAM papers → SE(3) pose-graph SLAM
 ```
 
 No project — this capstone is conceptual. The "project" is your first research paper: the paper-mapping exercise in NB03 doubles as Part C of the final assessment (see `FINAL_ASSESSMENT.md`).

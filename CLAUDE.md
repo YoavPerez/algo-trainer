@@ -38,7 +38,7 @@ A self-paced crash course in mathematical foundations for starting researchers i
 ## Running Notebooks
 
 ```bash
-pip install numpy matplotlib scipy scikit-learn jupyter pillow torch torchvision opencv-python open3d xgboost filterpy spatialmath-python
+pip install numpy matplotlib scipy scikit-learn jupyter pillow pooch sympy torch torchvision opencv-python open3d xgboost filterpy spatialmath-python
 jupyter notebook
 ```
 

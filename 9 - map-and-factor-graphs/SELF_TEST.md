@@ -45,3 +45,17 @@ The **Schur complement** (Module 5 NB07's BA trick, reused). It removes the vari
 
 1. **What is the state?** (which variables, on which manifolds — Module 5.) 2. **What are the factors?** (each residual's `h(x) − z`, its Σ, which sensors — Modules 4–8.) 3. **How is it solved?** (GN/LM/iSAM, on-manifold updates, sparsity/Schur tricks — Modules 3, 5.) 4. **What is marginalized or windowed?** (filter vs fixed-lag vs full smoothing — this module.) If you can fill those in, you've read the paper. That's Part C of `FINAL_ASSESSMENT.md`.
 </details>
+
+**Q7.** (NB04) You run Gauss-Newton on a pose graph that contains only odometry factors. The final χ² is 0 and the trajectory hasn't moved. Is the optimizer broken? What changes when you add one loop closure?
+
+<details><summary>Solution</summary>
+
+It isn't broken. A chain of odometry factors has exactly as many constraints as relative DOF, so the dead-reckoned trajectory satisfies every factor exactly (χ² = 0) and there is nothing to trade off. The drift is real but **unobservable**. A loop closure adds redundancy: the loop's odometry composition and the loop measurement now disagree. Gauss-Newton spreads that disagreement over every edge in the loop, weighted by each edge's Ω. Edges with more uncertainty absorb more of the correction.
+</details>
+
+**Q8.** (NB04) Write the BetweenFactor residual and its Jacobian with respect to a right perturbation of $T_j$. Why does a single false loop closure wreck a least-squares pose graph, and what is the standard fix?
+
+<details><summary>Solution</summary>
+
+$r = \log(Z_{ij}^{-1}T_i^{-1}T_j)$ and $\partial r/\partial\delta_j = J_r^{-1}(r)\approx I+\tfrac12\mathrm{ad}(r)$, which is $I$ at the optimum. The Jacobian with respect to $T_i$ adds $-\mathrm{Ad}(T_j^{-1}T_i)$. A squared cost gives a wrong-but-confident edge an influence that grows quadratically with its error, so it drags the whole map. The fix is a robust kernel (Cauchy/Huber via IRLS, switchable constraints, DCS, GNC) on loop-closure edges: an edge that contradicts everything else gets weight ≈ 0. This is module 3 NB05 applied to SLAM.
+</details>

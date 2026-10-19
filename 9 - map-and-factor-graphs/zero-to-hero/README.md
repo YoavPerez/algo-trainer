@@ -1,19 +1,21 @@
 # MAP and Factor Graphs — Zero to Hero
 
-Three notebooks. Read the paired reference before each one.
+Four notebooks. Read the paired reference before each one.
 
 | Notebook | Reference | Topic |
 |---|---|---|
 | `01_map_estimation.ipynb` | Grisetti et al. 2010, Sec. 1–2 | MAP as weighted LS; KF and BA as special cases; information matrix |
 | `02_factor_graphs.ipynb` | Dellaert & Kaess 2017, Ch. 1–3 | Factor graph structure; sparsity; Gauss-Newton on the full graph; marginalization |
 | `03_reading_slam_papers.ipynb` | GTSAM tutorial | Translating paper notation to code; worked example: re-derive the KF update as a 2-factor graph |
+| `04_pose_graph_se3.ipynb` | Grisetti et al. 2010, Sec. III–IV | 3D pose-graph SLAM: BetweenFactor Jacobians on SE(3), Gauss-Newton with gauge prior, loop closure, robust kernel vs. false loop closures |
 
 ## Dependency
 
 ```
 01 (MAP = weighted LS — the one equation to internalize)
  └→ 02 (factor graphs — the data structure that makes MAP tractable at scale)
-      └→ 03 (paper reading — apply 01+02 to real SLAM paper notation)
+      ├→ 03 (paper reading — apply 01+02 to real SLAM paper notation)
+      └→ 04 (SE(3) pose graph — 01+02 on the manifold; uses modules 3, 5 and the odometry from 4/8)
 ```
 
 ## What Each Notebook Does
@@ -44,6 +46,10 @@ Takes three real paper excerpts and translates them line by line:
 3. A marginalization step from a sliding-window VIO paper → it's the Schur complement from module 4, applied to the oldest keyframe's variables
 
 After this notebook, reading a GTSAM-based paper should feel like reading module 3.
+
+**NB 04 — Pose-Graph SLAM on SE(3)**
+
+The capstone in code. Simulates a robot driving a 3D loop with noisy odometry, then builds the pose graph: BetweenFactor residuals $\log(Z_{ij}^{-1}T_i^{-1}T_j)$, analytic Jacobians (adjoint + $J_r^{-1}$) checked against finite differences, a gauge prior on $T_0$, and Gauss-Newton with right retractions. Shows that odometry alone gives χ² = 0 (drift is unobservable), that one loop closure cuts ATE ~5×, and that a single false loop closure wrecks plain least squares while a Cauchy kernel (module 3 NB05) rejects it.
 
 ## Key Exercises
 

@@ -46,7 +46,7 @@ Every track assumes the core is done. Prerequisites between tracks are listed ex
 | **D — LiDAR SLAM** | Module 8 NB01–06 (NDT/GICP, LOAM) + **LiDAR odometry on KITTI** | ~7 wks | Track C for NB06 (LiDAR-IMU fusion); NB01–05 need core only |
 | **E — Deep Learning for Perception** | Module 10 NB01–08 (MLP → CNN → Transformer) + **SuperPoint-style feature matching** | ~7 wks | Track A recommended before the project (builds on the VO pipeline) |
 | **F — Classical ML** | Module 11 NB01–04 + **fault detection in sensor data** | ~3 wks | none |
-| **Capstone — MAP & Factor Graphs** | Module 9 NB01–03: everything reframed as weighted least squares; read a real SLAM paper (ORB-SLAM3, LIO-SAM, or VINS-Mono) | ~2 wks | do this **last**, whatever tracks you chose |
+| **Capstone — MAP & Factor Graphs** | Module 9 NB01–04: everything reframed as weighted least squares; SE(3) pose-graph SLAM with loop closure and a robust back end; read a real SLAM paper (ORB-SLAM3, LIO-SAM, or VINS-Mono) | ~2 wks | do this **last**, whatever tracks you chose |
 
 ### Sample paths (4–5 month budget ≈ 17–22 weeks)
 

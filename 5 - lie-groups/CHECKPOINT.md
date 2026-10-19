@@ -42,6 +42,9 @@ def log_so3(R):
     cos_t = np.clip((np.trace(R)-1)/2, -1, 1)
     t = np.arccos(cos_t)
     if abs(t) < 1e-10: return np.zeros(3)
+    if abs(t - np.pi) < 1e-6:
+        B = (R + np.eye(3))/2; i = np.argmax(np.diag(B))
+        return t * B[:, i]/np.sqrt(B[i, i])
     return t/(2*np.sin(t)) * np.array([R[2,1]-R[1,2], R[0,2]-R[2,0], R[1,0]-R[0,1]])
 
 # This should print near-zero for any phi
@@ -49,6 +52,12 @@ for _ in range(5):
     phi = np.random.randn(3) * 0.5
     err = np.linalg.norm(log_so3(exp_so3(phi)) - phi)
     print(f'||log(exp(φ)) - φ|| = {err:.2e}')
+
+# Edge case: θ = π. The formula above divides by sin(θ) = 0 here, so your
+# log_so3 needs a separate branch (hint: (R + I)/2 = k kᵀ when θ = π).
+phi_pi = np.array([1., 2., 2.]) / 3 * np.pi
+err_pi = np.linalg.norm(exp_so3(log_so3(exp_so3(phi_pi))) - exp_so3(phi_pi))
+print(f'θ = π case: ||exp(log(R)) - R|| = {err_pi:.2e}')
 ```
 
-If all errors are below `1e-13`, your SO(3) implementation is correct and you're ready for Module 6.
+If all errors are below `1e-13` (the θ = π case below `1e-10`), your SO(3) implementation is correct and you're ready for Module 6.

@@ -33,5 +33,5 @@ linear-algebra/
 ## Dependencies
 
 ```bash
-pip install numpy matplotlib scipy scikit-learn jupyter pillow
+pip install numpy matplotlib scipy scikit-learn jupyter pillow pooch
 ```
