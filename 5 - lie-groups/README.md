@@ -8,18 +8,22 @@ Rotations don't live in a vector space — they live on a curved manifold. This 
 5 - lie-groups/
 ├── intro/          ← Why Euler angles break, vocabulary, the key insight
 ├── zero-to-hero/   ← 7 notebooks: rotation reps → SO(3) → SE(3) → derivatives → optimization → PnP → BA
-└── project/        ← Point cloud registration with ICP on SE(3)
+├── project/        ← Track A: point cloud registration with ICP on SE(3)
+└── project-vo/     ← Track A: monocular visual odometry on KITTI (after NB06–07)
 ```
 
-(Track A's second project — monocular visual odometry on KITTI — lives in `4 - 3d-geometry/project/` and is done after NB06–07 here.)
+## How to Work This Module
 
-## Learning Path
+*Core NB01–05 · weeks 8–9 — Track A NB06–07 + projects*
 
-1. **`intro/`** — the motivation (gimbal lock demo + why `+` is wrong for rotations)
-2. **`zero-to-hero/`** notebooks 01–05 in order
-3. **`project/`** — ICP from scratch, optimized properly on SE(3)
-
-**Core/track split**: NB01–05 are part of the required core — pass `CHECKPOINT.md` before moving on. NB06–07 (PnP, bundle adjustment) and the projects form **Track A — Visual SLAM**; return here if you pick that track.
+1. **`SKIP_TEST.md`** — its decision table says which notebooks you may skip (never the checkpoint).
+2. **`intro/`** — why Euler angles break and why `+` is wrong for rotations.
+3. **Core — `zero-to-hero/` NB01–05**, in order.
+   For each notebook: run it top to bottom; at **🤔 Stop and Think** write your predictions down *before* running the next cells; implement the **Your Turn** functions until the test cell prints *passed*; then do the exercises, including the **🔬 Open investigation**.
+   Stuck ≥ 30 min → open **one** level of `HINTS.md`, then retry.
+4. **`CHECKPOINT.md`** — **gate**: exp/log on SO(3) from scratch, including θ ≈ 0 and θ ≈ π.
+5. **`SELF_TEST.md` Part 1** (core). Then continue to Module 6 NB01–03.
+6. **Track A only** (Visual SLAM, after the core): **NB06–07** (PnP, bundle adjustment) → `SELF_TEST.md` Part 2 → **`project/`** (ICP on SE(3)) → **`project-vo/`** (monocular VO on KITTI).
 
 ## Prerequisites
 

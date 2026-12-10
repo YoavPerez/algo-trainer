@@ -2,7 +2,17 @@
 
 **Train a neural network that detects and describes keypoints in images — replacing hand-crafted descriptors (SIFT, ORB) with learned ones that generalize better across viewpoint and illumination changes.**
 
-This directly extends the VO pipeline from module 4 and connects it to the deep learning tools from this module.
+This connects the feature front end of Module 4 to the deep learning tools from this module, and (if you did Track A) plugs straight into your VO pipeline.
+
+### Contract
+
+| | |
+|---|---|
+| **Training input** | synthetic homographic pairs (`make_synthetic_pair` below) generated from **any image set that is not HPatches** — default: the first 5 000 images of MS-COCO val2017. MegaDepth is an optional bonus. |
+| **Evaluation input** | HPatches (all 116 sequences), plus KITTI seq 00 frames 0–1000 for Phase 3. |
+| **Output** | `FeatureNet` checkpoint + `detect_and_describe(img) -> (kpts [N,2], desc [N,256])`, the HPatches table, the Phase 3 table, and the failure gallery. |
+| **Baselines** | OpenCV ORB and SIFT run through **the same** matching + evaluation script as your network. |
+| **Done when** | every Evaluation Checklist item has a measured number. |
 
 ---
 
@@ -178,8 +188,11 @@ Target: your method should achieve ≥ 80% of SIFT's matching score.
 
 ---
 
-### Phase 3: Drop-in Replacement for the Module 4 VO Pipeline
-**Goal**: Replace the ORB feature tracker in your module 4 visual odometry pipeline with your learned features. Measure whether VO accuracy improves.
+### Phase 3: Drop-in Replacement in a Real Pose Pipeline
+**Goal**: Measure whether your features improve *geometry*, not just matching scores.
+
+- **If you did Track A**: replace the ORB tracker in your VO pipeline (`5/project-vo`) with your learned features and run frames 0–1000 (this is FINAL_ASSESSMENT E-2).
+- **If you did not**: use a core-only substitute — on 200 consecutive KITTI frame pairs (k, k+1), estimate relative rotation with your Module 4 NB02 essential-matrix + RANSAC pipeline from each feature type, and report median rotation error vs GT. (E-2 is then graded on this table.)
 
 ```python
 class LearnedFeatureTracker:
@@ -209,7 +222,7 @@ Compare on KITTI sequence 00:
 
 | Tracker | Trajectory RMSE (m) | Avg. inliers/frame |
 |---|---|---|
-| ORB (module 4 result) | | |
+| ORB | | |
 | SIFT | | |
 | Learned (yours) | | |
 
@@ -226,7 +239,7 @@ Compare on KITTI sequence 00:
 
 - [ ] Phase 1: Detector heatmap responds to corners/edges, not uniform noise, after training
 - [ ] Phase 2: Matching score ≥ 80% of SIFT on HPatches
-- [ ] Phase 3: Learned features integrated into module 4 VO; RMSE table with 3 methods
+- [ ] Phase 3: Learned features integrated into the VO pipeline (or the two-view substitute); table with ORB / SIFT / yours
 - [ ] Phase 4: ≥ 5 success and ≥ 5 failure cases with qualitative analysis
 - [ ] Bonus: Implement homographic adaptation (full SuperPoint training procedure)
 - [ ] Bonus: Fine-tune on MegaDepth; measure the domain adaptation gap on HPatches

@@ -101,7 +101,7 @@ Report measured numbers; attach the plots. "GT" = ground truth.
 | # | Criterion | Bar |
 |---|-----------|-----|
 | A-1 | ICP on the synthetic pair from `5/project` (20° rotation, σ=0.01 noise) | rotation error < 0.5°, translation error < 0.02 |
-| A-2 | Monocular VO on KITTI seq 00, frames 0–1000, vs GT | after Sim(3)/scale alignment: ATE RMSE < 25 m, **or** relative translation drift < 5% |
+| A-2 | Monocular VO (`5/project-vo`) on KITTI seq 00, frames 0–1000, vs GT | after Sim(3)/scale alignment: ATE RMSE < 25 m, **or** relative translation drift < 5% |
 | A-3 | Bundle adjustment on a 10-frame window of your VO output | reprojection RMSE reduced by ≥ 30% from the PnP-only initialization |
 
 Defense questions: Why is 3 the minimal number of points for PnP, and how are the up-to-4 P3P solutions disambiguated? Why is the BA Jacobian sparse, and what does the Schur complement eliminate?
@@ -110,8 +110,8 @@ Defense questions: Why is 3 the minimal number of points for PnP, and how are th
 
 | # | Criterion | Bar |
 |---|-----------|-----|
-| B-1 | GPS+IMU fused trajectory vs GPS-only, same data | position RMSE improved by ≥ 30% |
-| B-2 | Filter consistency | innovation sequence within ±3√S bounds ≥ 95% of steps (plot it) |
+| B-1 | `6/project` EKF (GPS+IMU) vs raw GPS and vs the GPS-only linear KF, seed 0 | RMSE ≤ 0.7 × raw-GPS RMSE **and** ≤ 0.9 × linear-KF RMSE |
+| B-2 | Filter consistency | NIS `yᵀS⁻¹y` below the χ²₂ 95% bound (5.99) at ≥ 90% of GPS updates (plot it) |
 | B-3 | UKF vs EKF on a strongly nonlinear toy (e.g., range-bearing tracking) | UKF matches or beats EKF RMSE; explain when the gap grows |
 
 Defense questions: What breaks the EKF when the linearization point is bad, and how does the UKF sidestep it? When is a particle filter worth its cost (give a multimodal example)?
@@ -131,7 +131,7 @@ Defense questions: Why is the preintegrated ΔR_ij independent of the absolute i
 | # | Criterion | Bar |
 |---|-----------|-----|
 | D-1 | Your NDT or GICP on a synthetic pair, 15° initial rotation error | converges to rotation error < 0.5°, translation < 0.05 m |
-| D-2 | LOAM-style odometry on KITTI seq 00 | relative translation drift < 3% (LOAM paper: ~0.8% — beat 3%, then push) |
+| D-2 | LOAM-style odometry on KITTI seq 00, frames 0–1000 | relative translation drift < 3% (LOAM paper: ~0.8% — beat 3%, then push) |
 | D-3 | Feature classification | edge/plane split visualized on one scan; eigenvalue criterion explained |
 
 Defense questions: Why edge + plane features rather than raw points? In which geometry does LiDAR odometry become degenerate, and how would IMU preintegration (Track C) rescue it?
@@ -141,7 +141,7 @@ Defense questions: Why edge + plane features rather than raw points? In which ge
 | # | Criterion | Bar |
 |---|-----------|-----|
 | E-1 | Your learned detector/descriptor on HPatches | homography estimation accuracy ≥ your ORB baseline (same eval script) |
-| E-2 | Swap learned features into the Track A VO pipeline | trajectory RMSE ≤ ORB-based VO on the same 1000 frames |
+| E-2 | Swap learned features into the Track A VO pipeline (or, without Track A, the two-view substitute in `10/project` Phase 3) | trajectory RMSE (or median rotation error) ≤ the ORB baseline on the same frames |
 | E-3 | Reproducibility | two runs with the same seed produce the same loss curve; ablation table for one design choice |
 
 Defense questions: Why does descriptor training need hard negatives? What does the detector's loss say about repeatability vs distinctiveness?

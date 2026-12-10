@@ -13,13 +13,17 @@ This module builds on everything you've learned: linear algebra (state space mat
 └── project/        ← Track a moving object from GPS + IMU data (real or simulated)
 ```
 
-## Learning Path
+## How to Work This Module
 
-1. **`intro/`** — videos + vocabulary + how the Kalman filter relates to least squares
-2. **`zero-to-hero/`** notebooks 01–06 in order
-3. **`project/`** — full tracking system on real or simulated sensor data
+*Core NB01–03 · week 9 — Track B NB04–06 + project*
 
-**Core/track split**: NB01–03 (Bayes filter, linear KF, EKF) are part of the required core — do them at the end of Phase 1. NB04–06 (UKF, sensor fusion, particle filter) and the project form **Track B — Multi-Sensor Fusion**; return here if you pick that track.
+1. **`SKIP_TEST.md`** — its decision table says which notebooks you may skip.
+2. **`intro/`** — videos + how the Kalman filter is a weighted least-squares step.
+3. **Core — `zero-to-hero/` NB01–03**, in order.
+   For each notebook: run it top to bottom; at **🤔 Stop and Think** write your predictions down *before* running the next cells; implement the **Your Turn** functions until the test cell prints *passed*; then do the exercises, including the **🔬 Open investigation**.
+   Stuck ≥ 30 min → open **one** level of `HINTS.md`, then retry.
+4. **`SELF_TEST.md` Part 1** (core). This ends Phase 1 — pick your tracks (root `README.md`).
+5. **Track B only** (Multi-Sensor Fusion): **NB04–06** (UKF, sensor fusion, particle filter) → `SELF_TEST.md` Part 2 → **`project/`** (pedestrian EKF + GPS/IMU fusion).
 
 ## Topics Covered
 

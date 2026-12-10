@@ -1,0 +1,26 @@
+# Tested with Python 3.10 and the versions below (Dec 2026). Newer minor versions should work.
+numpy>=1.26,<3
+scipy>=1.11
+matplotlib>=3.8
+scikit-learn>=1.4
+sympy>=1.12
+pillow>=10.0
+pooch>=1.8
+jupyter>=1.0
+ipykernel>=6.0
+nbconvert>=7.0
+pytest>=7.0
+
+# Module 4 (verification only), Module 5 VO project, Module 10
+opencv-python>=4.8
+# Module 5 (verification of your own exp/log only)
+spatialmath-python>=1.1
+# Module 6 (cross-checking your own filters)
+filterpy>=1.4
+# Module 8 (visualization / verification)
+open3d>=0.18
+# Module 10
+torch>=2.1
+torchvision>=0.16
+# Module 11
+xgboost>=2.0

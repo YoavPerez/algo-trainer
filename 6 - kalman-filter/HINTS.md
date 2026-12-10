@@ -40,10 +40,15 @@ Stuck ≥ 30 minutes? Open **one** hint level, retry.
 
 ## Project — Pedestrian tracking + GPS/IMU fusion
 
-**Phase: EKF track lags behind the true trajectory**
-<details><summary>Hint 1</summary>Lag = overtrusting the model. Your Q is too small for how fast a pedestrian actually maneuvers.</details>
-<details><summary>Hint 2</summary>Use a physically motivated Q: white-noise-acceleration model with σ_a ≈ 1–2 m/s² for pedestrians, Q built from `[[Δt⁴/4, Δt³/2], [Δt³/2, Δt²]]·σ_a²` per axis.</details>
+**Phase 2: linear KF lags behind the true trajectory, or is worse than raw GPS**
+<details><summary>Hint 1</summary>Lag = overtrusting the model. Your Q is too small for how fast a pedestrian actually maneuvers (look at the stop at 25 s and the jog start at 32 s).</details>
+<details><summary>Hint 2</summary>Use a physically motivated Q: white-noise-acceleration model with σ_a ≈ 0.3–1 m/s² for a pedestrian, Q built from `[[Δt⁴/4, Δt³/2], [Δt³/2, Δt²]]·σ_a²` per axis.</details>
 
-**Phase: GPS outages destroy the estimate**
+**Phase 3: heading never converges / EKF diverges in the first seconds**
+<details><summary>Hint 1</summary>With θ unknown (P₀ = π²) the first updates are highly nonlinear. Print θ and P[2,2] for the first 10 GPS fixes. While the pedestrian is accelerating from v = 0, is θ observable at all?</details>
+<details><summary>Hint 2</summary>Check the sign/placement of the −v·sinθ·dt and v·cosθ·dt entries in F, and that G maps a → v and ω → θ (not the other way round). Finite-difference both before debugging anything else.</details>
+<details><summary>Hint 3</summary>Wrap θ to (−π, π] after every predict and update — but only the state, never the covariance.</details>
+
+**Phase 5: GPS outage destroys the estimate**
 <details><summary>Hint 1</summary>That's the point of the exercise — watch what P does during the outage. It should grow smoothly, and the first GPS fix afterward should snap the estimate back *without* a discontinuous jump in your plot of ±2σ bounds.</details>
 <details><summary>Hint 2</summary>If re-acquisition jumps violently: your P grew too little during the outage (Q again) so the filter overtrusted dead reckoning; or you're not gating — the first fix after an outage can be an outlier (χ² gate on `yᵀS⁻¹y`, NB-level, and criterion B-2 in the final assessment).</details>

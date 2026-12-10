@@ -5,17 +5,9 @@ Linear algebra is the backbone of modern computing: graphics, machine learning, 
 
 ---
 
-## Fast-Track: Should You Do This Module?
+## Skip Test: Should You Do This Module?
 
-Answer these three questions without looking anything up. If you can, **skim the notebooks and move to Module 2**.
-
-**Q1.** A camera projects a 3D point $P = (X, Y, Z)$ to 2D. The operation is $p = KP$ where $K$ is a $3\times3$ matrix. What kind of matrix is $K$? Why is it $3\times3$ if the output is 2D?
-
-**Q2.** You have a point cloud of $N$ 3D points. You want the direction of maximum variance. Write down the steps to find it using only matrix operations — no searching, no loops.
-
-**Q3.** SVD decomposes $A = U \Sigma V^T$. In least squares ($Ax = b$, overdetermined), what role does each of $U$, $\Sigma$, $V$ play? What does it mean when a singular value is near zero?
-
-If any of these feel unclear, start at NB01. If you got all three, jump straight to **NB05 (eigenvalues)** — the first four notebooks will be review.
+Before opening any notebook, take **`../SKIP_TEST.md`** (closed-book, ~40 min): big-picture questions, each mapped to the notebook that teaches it, plus a short from-memory coding task with a runnable check. Its decision table tells you whether to skip the module, do only specific notebooks, or start at NB01.
 
 ---
 

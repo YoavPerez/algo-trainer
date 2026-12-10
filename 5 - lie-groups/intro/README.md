@@ -42,6 +42,12 @@ This is **gimbal lock** — one degree of freedom is lost because two rotation a
 
 ---
 
+## Skip Test: Already Know This?
+
+Take **`../SKIP_TEST.md`** before the notebooks (closed-book): big-picture questions mapped to notebooks, plus a from-memory coding check. Its decision table says what you may skip. Gates (`CHECKPOINT.md`) and required projects still apply.
+
+---
+
 ## Why `R_new = R_old + gradient_step` Is Wrong
 
 Rotation matrices must satisfy two constraints: `RᵀR = I` and `det(R) = 1`. If you update a rotation matrix by adding anything to it, those constraints are violated:

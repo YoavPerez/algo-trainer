@@ -8,17 +8,9 @@ This module covers the **minimum viable statistics** to reason clearly about AI 
 
 ---
 
-## Fast-Track: Should You Do This Module?
+## Skip Test: Should You Do This Module?
 
-Answer these three questions without looking anything up. If you can, **skim the notebooks and move to Module 3**.
-
-**Q1.** A sensor measures position with Gaussian noise $\mathcal{N}(0, \sigma^2)$. You have two independent measurements $z_1$ and $z_2$. Write the formula for the fused estimate and its variance. Why is the fused variance always smaller than either individual variance?
-
-**Q2.** Your model predicts class probabilities with softmax. The loss is cross-entropy: $L = -\sum_i y_i \log \hat{y}_i$. Show that minimizing cross-entropy is the same as maximizing the likelihood of the data under a categorical distribution. What prior would turn this into MAP estimation?
-
-**Q3.** The covariance matrix $\Sigma$ of a 2D Gaussian is $\begin{bmatrix}4 & 2 \\ 2 & 1\end{bmatrix}$. Without computing eigenvalues: is this valid? What does the off-diagonal entry mean physically? How would you draw the 1-sigma ellipse?
-
-If any of these feel unclear, start at NB01. If you got all three, jump straight to **NB05 (error analysis)** — the first four notebooks will be review.
+Before opening any notebook, take **`../SKIP_TEST.md`** (closed-book, ~40 min): big-picture questions, each mapped to the notebook that teaches it, plus a short from-memory coding task with a runnable check. Its decision table tells you whether to skip the module, do only specific notebooks, or start at NB01.
 
 ---
 

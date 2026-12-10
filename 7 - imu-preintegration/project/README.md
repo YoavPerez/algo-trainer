@@ -8,7 +8,7 @@ This project closes the loop between module 6 (Kalman filtering) and module 7 (p
 
 ## Dataset
 
-**KITTI Raw Data** — [download sequence 2011_10_03_drive_0027](http://www.cvlibs.net/datasets/kitti/raw_data.php) (~4 GB with all sensors, or ~200 MB oxts-only).
+**KITTI Raw Data** — [download sequence 2011_10_03_drive_0027](http://www.cvlibs.net/datasets/kitti/raw_data.php) (the drive's "synced+rectified data" archive contains every sensor and is several GB; after unzipping you can delete everything except `oxts/`). Never commit the data (KITTI license: no redistribution).
 
 You only need the **oxts** (IMU + GPS) stream. Download the "synced+rectified data" and ignore cameras and lidar.
 
@@ -72,15 +72,17 @@ positions_gt = np.array([gps_to_enu(*gps_ll[k], lat0, lon0, alt0) for k in range
 
 ## Project Phases
 
-### Phase 1: Allan Variance on Real IMU Data
-**Goal**: Extract the actual noise parameters of the KITTI IMU before trusting any integration.
+### Phase 1: Allan Variance — Synthetic First, Then KITTI
+**Goal**: Prove your Allan-variance pipeline recovers known noise parameters, then see what it can (and cannot) say about the KITTI IMU.
 
-Use the first 60 seconds of stationary data (the car is parked at the start of the sequence) to run Allan variance on the accelerometer and gyroscope.
+**1a — Synthetic (graded).** Generate a 2-hour, 100 Hz single-axis gyro log with known white noise `σ_g = 0.005 rad/s/√Hz` and bias random walk `σ_bg = 5e-5 rad/s²/√Hz` (use your Module 7 NB01 simulator). Run your overlapping Allan deviation and read both coefficients off the plot (slope −½ at τ = 1 s; slope +½ at τ = 3 s).
+
+**1b — KITTI (analysis).** KITTI `oxts` is a 10 Hz output of an already-fused GNSS/INS unit, and drive_0027 has no long stationary segment, so it is **not** a raw IMU log. Find the longest near-stationary window you can (speed < 0.1 m/s), run Allan variance on it anyway, and explain in ≤ 5 sentences why the curve cannot reach the bias-random-walk region and what that means for the `Q` you use in Phases 3–4 (hint: use datasheet-style values, justified).
 
 Deliverables:
-- Allan deviation plots for accelerometer (x, y, z) and gyroscope (x, y, z) — 6 plots
-- Table: extracted $\sigma_a$, $\sigma_g$, $\sigma_{ba}$, $\sigma_{bg}$, bias instability for each axis
-- Compare against KITTI's published IMU spec sheet — how close are your estimates?
+- 1a: Allan deviation plot with the two fitted slope lines; table of injected vs recovered `σ_g`, `σ_bg`
+- 1b: Allan deviation plot for the KITTI window you chose + the short written explanation
+- The noise parameters you will use downstream, with one line of justification each
 
 ---
 
@@ -218,7 +220,8 @@ Deliverables:
 
 ## Evaluation Checklist
 
-- [ ] Phase 1: Allan variance computed on stationary KITTI data; noise parameters extracted and tabulated
+- [ ] Phase 1a: on the synthetic log, recovered `σ_g` and `σ_bg` within a factor of 2 of the injected values (FINAL_ASSESSMENT C-1)
+- [ ] Phase 1b: KITTI Allan plot + written explanation of its limits; downstream noise parameters justified
 - [ ] Phase 2: Dead reckoning trajectory shows visible quadratic drift; orthogonality error quantified
 - [ ] Phase 3: Preintegration verified against direct state comparison (residual < 1e-6 on synthetic data before applying to KITTI)
 - [ ] Phase 3: Covariance correctly propagated — sample covariance from 1000 noise realizations matches analytical Σ

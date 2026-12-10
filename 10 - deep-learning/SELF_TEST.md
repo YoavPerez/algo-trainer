@@ -11,11 +11,11 @@ Take **after NB01–08, before the SuperPoint-style project**. Closed-book. Pass
 `W₂(W₁x + b₁) + b₂ = (W₂W₁)x + (W₂b₁ + b₂)` — still affine. Nonlinear activations between layers are what buy expressive power (universal approximation).
 </details>
 
-**Q2.** Tiny network: `y = w₂ · σ(w₁x)`, loss `L = ½(y − t)²`, with σ = ReLU. For `x = 2, w₁ = 0.5, w₂ = 3, t = 1`: forward pass, then `∂L/∂w₁` by hand.
+**Q2.** Backpropagation is "just the chain rule". So why is it a big deal — why compute gradients backwards from the loss rather than forwards from the inputs, and what has to be stored during the forward pass to make that possible?
 
 <details><summary>Solution</summary>
 
-Forward: `a = w₁x = 1`, `h = ReLU(1) = 1`, `y = 3`, `L = ½(3−1)² = 2`. Backward: `∂L/∂y = y − t = 2`; `∂y/∂h = w₂ = 3`; `∂h/∂a = 1` (a > 0); `∂a/∂w₁ = x = 2`. Chain: `∂L/∂w₁ = 2·3·1·2 = 12`. Backprop is Module 2's chain rule with bookkeeping — nothing more.
+The loss is one scalar and there are millions of parameters. Reverse mode gets the gradient w.r.t. *all* parameters in one backward sweep (≈ cost of one forward pass); forward mode would need one sweep per parameter. It needs the intermediate activations (and ReLU masks etc.) from the forward pass — that stored state is why training uses far more memory than inference.
 </details>
 
 **Q3.** What is a dead ReLU and what causes it? Why do deep sigmoid networks fail to train — and what quantity from this course explains both problems?

@@ -11,11 +11,16 @@ statistics-for-ai/
 └── project/        ← Sensor calibration system with full uncertainty quantification
 ```
 
-## Learning Path
+## How to Work This Module
 
-1. **`intro/`** — vocabulary, videos, and a sanity-check code cell
-2. **`zero-to-hero/`** notebooks 01–08 in order
-3. **`project/`** — apply everything to a realistic estimation problem
+*Core · weeks 3–4*
+
+1. **`SKIP_TEST.md`** (~40 min, closed book) — its decision table says which notebooks you may skip.
+2. **`intro/`** — watch the video paired with each notebook before opening it.
+3. **`zero-to-hero/`** NB01–08, in order.
+   For each notebook: run it top to bottom; at **🤔 Stop and Think** write your predictions down *before* running the next cells; implement the **Your Turn** functions until the test cell prints *passed*; then do the exercises, including the **🔬 Open investigation**.
+4. **`SELF_TEST.md`** — closed book; below its passing bar, redo the weak notebook.
+5. **`project/`** *(optional)* — sensor calibration with uncertainty quantification. Extra practice; skip it if you are behind schedule.
 
 ## Topics Covered
 

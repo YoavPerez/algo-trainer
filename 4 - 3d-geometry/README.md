@@ -8,20 +8,24 @@ The mathematical backbone of every visual SLAM, SfM, and 3D reconstruction syste
 4 - 3d-geometry/
 ├── intro/          ← Background videos + projective geometry primer
 ├── zero-to-hero/   ← 4 notebooks: camera model → epipolar → features → triangulation
-└── project/        ← Visual odometry from scratch on KITTI (done in Track A)
+└── project/        ← Camera calibration from scratch — the required core project
 ```
 
-## Learning Path
+## How to Work This Module
 
-1. **`intro/`** — projective geometry vocabulary, video map, and a camera model sanity check
-2. **`zero-to-hero/`** notebooks 01–04 in order — each builds directly on the last
-3. **`project/`** — full monocular visual odometry pipeline on a real driving sequence
+*Core · weeks 7–8*
 
-**Core/track split**: NB01–04 are part of the required core. PnP and bundle adjustment live in **Module 5 NB06–07** (they are Lie group optimization problems). The VO project here needs those two notebooks — it is the second project of **Track A — Visual SLAM**, not part of the core.
+1. **`SKIP_TEST.md`** — its decision table says which notebooks you may skip (never the project).
+2. **`intro/`** — videos paired with each notebook.
+3. **`zero-to-hero/`** NB01–04, in order.
+   For each notebook: run it top to bottom; at **🤔 Stop and Think** write your predictions down *before* running the next cells; implement the **Your Turn** functions until the test cell prints *passed*; then do the exercises, including the **🔬 Open investigation**.
+   Stuck ≥ 30 min → open **one** level of `HINTS.md`, then retry.
+4. **`SELF_TEST.md`** — closed book.
+5. **`project/`** — **required**: camera calibration from scratch with your Module 3 solver. Can start right after NB01; it is done when every acceptance criterion in its README passes.
 
 ## Prerequisites
 
-Needs module 1 (homogeneous coordinates, SVD, Jacobian) and module 3 (nonlinear least squares, Gauss-Newton, RANSAC).
+Needs module 1 (homogeneous coordinates, SVD, Jacobian), module 2 (covariance — for depth uncertainty and calibration error bars) and module 3 (nonlinear least squares, Gauss-Newton, RANSAC).
 
 ## Topics Covered
 
@@ -47,5 +51,5 @@ pip install numpy matplotlib scipy opencv-python open3d jupyter
 | Linear algebra NB 03 — homogeneous coordinates | The camera matrix `K[R|t]` IS an affine transform in homogeneous coords |
 | Linear algebra NB 06 — SVD | 8-point algorithm, DLT triangulation, homography decomposition |
 | Least squares NB 01–02 — linear and nonlinear LS | DLT is linear LS; BA is nonlinear LS |
-| Least squares NB 06 — RANSAC | Essential matrix and homography estimation with outliers |
+| Least squares NB 07 — RANSAC | Essential matrix and homography estimation with outliers |
 | Least squares NB 04 — LM | BA uses LM under the hood |

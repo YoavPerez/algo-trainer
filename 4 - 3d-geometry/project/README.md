@@ -1,253 +1,232 @@
-# Project: Monocular Visual Odometry on KITTI
+# Project: Camera Lens Calibration from Scratch
 
-**Build a monocular visual odometry pipeline that tracks camera motion through a real driving sequence — using only a single camera, no GPS, no IMU.**
+**Calibrate a real (or simulated) camera's intrinsic parameters and lens distortion model from a checkerboard calibration target — without using OpenCV.**
 
-This is the core of every vision-based SLAM frontend: detect features, match them across frames, triangulate the scene, estimate pose, repeat.
+This is the exact workflow used in robotics, computer vision, and photogrammetry. You'll implement the full pipeline: feature detection → initial parameter estimation → nonlinear refinement → uncertainty quantification.
 
-> **Prerequisite — this is a Track A project, not a Module 4 core project.** The pipeline
-> below uses **PnP** (Phase 3) and **bundle adjustment** (Phase 4), which are taught in
-> **Module 5, NB06–07**. Do all of the core (through Module 6) *and* Module 5 NB06–07
-> before starting this. It lives in the Module 4 directory only because it builds directly
-> on the epipolar geometry, feature matching, and triangulation from Module 4 NB01–04.
+> **When**: the required core project — do it **after Module 4 NB01** (camera model) and before
+> Module 5. It is the payoff of Module 3 (your own Gauss-Newton/LM, IRLS, RANSAC) applied to the
+> camera model of Module 4 NB01. NB02–04 of Module 4 are not needed for it, so you may do the
+> project right after NB01 or at the end of the module.
 >
-> **Scope:** the graded evaluation (`FINAL_ASSESSMENT` A-2) uses **frames 0–1000** of
-> sequence 00. Running the full ~4500-frame sequence is optional (and slower, especially
-> with per-window BA).
+> **Rotations**: each board pose needs a 3-parameter rotation. Use the Rodrigues rotation vector
+> exactly as given in the starter code — treat it as a black box for now. Module 5 explains why it
+> works (it is `exp_so3`) and why adding increments to it is only safe for small updates.
+
+### Contract (what goes in, what must come out)
+
+| | |
+|---|---|
+| **Input** | `simulate_calibration_dataset(n_images=10, noise_std=0.3, outlier_frac=0.05, seed=0)` — your Phase 1 function, with ground truth `fx=fy=800, cx=320, cy=240, k1=-0.25, k2=0.08` on a 640×480 image (fixed, so results are comparable). |
+| **Output** | `calibrate(observations) -> dict(K, dist, rvecs, tvecs, cov, rms, inlier_mask)` — one function, no OpenCV inside. |
+| **Done when** | every box in the Evaluation Checklist below is ticked with a measured number. |
 
 ---
 
 ## What You're Building
 
-Input: A sequence of grayscale images from the KITTI Odometry dataset (sequence 00 — ~4500 frames).  
-Output: An estimated camera trajectory in 3D, compared against GPS ground truth.
+A calibration system that takes as input:
+- A set of images of a known checkerboard pattern (or a simulated equivalent)
+- The known physical dimensions of the checkerboard squares
 
-```
-Frame t-1 → Frame t
-   │              │
-detect features   detect features
-   └──── match ───┘
-            │
-       essential matrix (RANSAC)
-            │
-       recover R, t  (up to scale)
-            │
-       triangulate landmarks
-            │
-       PnP on next frame (metrically scaled)
-            │
-       update trajectory
-```
+And produces as output:
+- Camera intrinsics: `fx, fy, cx, cy`
+- Distortion coefficients: `k1, k2` (radial). *(Tangential `p1, p2` are an optional extension — the model, parameter vector, and starter code below use radial-only.)*
+- Per-image extrinsics: rotation and translation of the board relative to the camera
+- Uncertainty estimates: confidence intervals on all parameters
+- Reprojection error: how well the calibrated model explains the observations
 
 ---
 
-## Dataset
+## Background — The Camera Model
 
-**KITTI Odometry Benchmark** — [download sequence 00](http://www.cvlibs.net/datasets/kitti/eval_odometry.php) (~1.5 GB).
+A 3D point `P_w = (X, Y, Z)` in world coordinates is projected to 2D image pixel `(u, v)` by:
 
-Sequence 00 structure:
+**Step 1**: Transform to camera frame: `P_c = R · P_w + t`
+
+**Step 2**: Perspective projection: `(x', y') = (X_c/Z_c, Y_c/Z_c)`
+
+**Step 3**: Apply radial distortion:
 ```
-00/
-├── image_0/        ← left grayscale camera (use this)
-├── image_1/        ← right grayscale camera (optional: for scale recovery)
-├── calib.txt       ← K matrix for each camera
-└── times.txt       ← timestamp per frame
+r² = x'² + y'²
+x'' = x'(1 + k1·r² + k2·r⁴)
+y'' = y'(1 + k1·r² + k2·r⁴)
 ```
 
-Ground truth poses are in `data_odometry_poses/dataset/poses/00.txt` — each line is a `3×4` `[R|t]` matrix flattened to 12 numbers.
-
-**Loading helper:**
-```python
-import numpy as np
-import cv2
-from pathlib import Path
-
-def load_kitti_sequence(base_path, seq='00'):
-    seq_path = Path(base_path) / seq
-    img_paths = sorted((seq_path / 'image_0').glob('*.png'))
-    
-    # Parse calibration
-    calib = {}
-    for line in (seq_path / 'calib.txt').read_text().splitlines():
-        key, *vals = line.split()
-        calib[key.rstrip(':')] = np.array(vals, dtype=float)
-    K = calib['P0'].reshape(3, 4)[:3, :3]
-    
-    return img_paths, K
-
-def load_ground_truth(poses_path, seq='00'):
-    lines = Path(poses_path, f'{seq}.txt').read_text().splitlines()
-    poses = []
-    for line in lines:
-        T = np.array(line.split(), dtype=float).reshape(3, 4)
-        poses.append(np.vstack([T, [0, 0, 0, 1]]))
-    return poses
-
-img_paths, K = load_kitti_sequence('/path/to/kitti/sequences', seq='00')
-gt_poses = load_ground_truth('/path/to/kitti/poses', seq='00')
-print(f'Loaded {len(img_paths)} frames, K=\n{K}')
+**Step 4**: Apply intrinsic matrix:
 ```
+u = fx · x'' + cx
+v = fy · y'' + cy
+```
+
+Parameters: `[fx, fy, cx, cy, k1, k2]` (6 intrinsics) + `[rx, ry, rz, tx, ty, tz]` per image (6 extrinsics × n_images).
 
 ---
 
 ## Project Phases
 
-### Phase 1: Feature Tracking Pipeline
-**Goal**: Reliably track features across consecutive frames.
+### Phase 1: Simulate Calibration Data
+**Goal**: Build a realistic synthetic dataset so you can verify your solution against ground truth.
 
-> Note: NB03 teaches **SIFT** + Lowe's ratio test; **ORB** appears only as an NB03 exercise and **KLT optical flow is not covered in Module 4** at all. Both are used below as drop-in OpenCV calls — treat them as new API to pick up here, not something you saw derived. (SIFT is a perfectly good third option to compare against.)
-
-Two strategies — implement and compare both:
-
-**Option A — Detect-then-match** (ORB + brute-force matching):
-```python
-orb = cv2.ORB_create(nfeatures=2000)
-kp1, des1 = orb.detectAndCompute(img1, None)
-kp2, des2 = orb.detectAndCompute(img2, None)
-matcher = cv2.BFMatcher(cv2.NORM_HAMMING, crossCheck=True)
-matches = matcher.match(des1, des2)
-matches = sorted(matches, key=lambda m: m.distance)
-```
-
-**Option B — KLT optical flow** (track existing corners):
-```python
-corners = cv2.goodFeaturesToTrack(img1, maxCorners=2000, qualityLevel=0.01, minDistance=7)
-pts2, status, _ = cv2.calcOpticalFlowPyrLK(img1, img2, corners, None)
-pts1 = corners[status.ravel() == 1]
-pts2 = pts2[status.ravel() == 1]
-```
-
-Key questions:
-- Which strategy gives more inliers after RANSAC?
-- How many features can KLT track before needing re-detection?
-- What minimum number of correspondences do you need for a reliable essential matrix?
+Key tasks:
+- Implement the full projection pipeline (steps 1–4 above) as a Python function
+- Generate a 7×6 checkerboard with 25mm squares
+- Simulate 10 images with the board at different positions/orientations
+- Add realistic 2D detection noise (0.3 pixel std)
+- Add 5% outlier corners (mismatched detections)
 
 Deliverables:
-- Side-by-side visualization: matched features overlaid on both frames, inliers in green, outliers in red
-- Track length histogram: how many frames does a typical feature survive?
+- Function `project_points(P_world, R, t, intrinsics, distortion)` → pixel coordinates
+- Function `simulate_calibration_dataset(n_images=10, noise_std=0.3)` → list of `(corners_2d, board_3d)`
+- Visualization: plot all simulated views showing the board pose in 3D
 
 ---
 
-### Phase 2: Essential Matrix and Relative Pose
-**Goal**: Recover the relative rotation and translation between consecutive frames.
+### Phase 2: Linear Initial Estimate (DLT)
+**Goal**: Get a good initial guess for the intrinsics using the Direct Linear Transform before nonlinear refinement.
 
-```python
-# Recover essential matrix with RANSAC
-E, mask = cv2.findEssentialMat(pts1, pts2, K, method=cv2.RANSAC, prob=0.999, threshold=1.0)
-
-# Recover R, t (translation is unit vector — scale unknown for monocular)
-_, R, t, mask_pose = cv2.recoverPose(E, pts1, pts2, K, mask=mask)
-```
+Key tasks:
+- For each image, compute the homography `H` from board plane to image (4+ point DLT — Module 3 NB07). Since Phase 1 injected ~5% outlier corners, wrap the DLT in RANSAC (Module 3 NB07) here, or the linear estimate and Zhang's step will be corrupted before you ever reach the Phase-4 robust refinement.
+- Extract intrinsic parameters from the homographies using **Zhang's method** (linear system built from the constraints `hᵢᵀ B hⱼ`). Note: Zhang's method is **not covered in the notebooks** — derive it here from the two constraints per homography (orthonormality of the rotation columns); it's the one genuinely new technique in this project.
+- This gives `[fx, fy, cx, cy]` — no distortion yet
 
 Key questions:
-- `recoverPose` returns 4 candidate `(R, t)` pairs — how does OpenCV pick the right one? (Implement the cheirality check yourself in a test.)
-- Translation is only recovered **up to scale** in monocular VO. Write down in 2 sentences why, and what you would need to fix it.
-- What is the minimum number of inliers you need before trusting the recovered pose?
+- What is the condition number of the DLT system? How many images are needed for a well-conditioned system?
+- How far is the linear estimate from the true intrinsics? (Expect `fx, fy` within ~5–10%, but the **principal point `cx, cy` can be off by 10–40%** — Zhang's linear method ignores lens distortion, so it biases the principal point. This is normal and is exactly what Phase 3 fixes.)
 
 Deliverables:
-- Rotation error (degrees) and translation direction error (degrees) per frame, plotted over the sequence
-- A function `recover_relative_pose(img1, img2, K)` → `(R, t, n_inliers)`
+- Function `compute_homography(pts_src, pts_dst)` → 3×3 H (DLT)
+- Function `zhang_intrinsics(homographies)` → `[fx, fy, cx, cy]`
+- Table: linear estimate vs true values vs final nonlinear estimate
 
 ---
 
-### Phase 3: Scale Recovery and Trajectory Integration
-**Goal**: Chain relative poses into a global trajectory. Handle the monocular scale problem.
+### Phase 3: Nonlinear Refinement with Analytical Jacobian
+**Goal**: Refine all parameters simultaneously using nonlinear LS with a manually-derived Jacobian.
 
-**Scale recovery strategy** — use triangulated point depths:
-1. Triangulate landmarks from frame `t-1` and `t`
-2. At frame `t+1`, triangulate the same landmarks using `t` and `t+1`
-3. The ratio of median depths gives the relative scale between the two motion steps
-4. Alternatively: if you have stereo images, use the right camera at each step to get metric scale
-
-> **Reality check on monocular scale.** The median-depth-ratio trick recovers only *relative*
-> scale between steps and drifts badly over a long run — do not expect metrically accurate
-> absolute positions from it. The two reliable options for the graded metric (`FINAL_ASSESSMENT`
-> A-2) are: (a) use the **stereo** right camera for metric scale, or (b) keep monocular but
-> report ATE **after Sim(3)/scale alignment** to ground truth, which absorbs the unknown global
-> scale. The "scale stable" checklist item below applies to the *relative* scale per step.
-
-**Trajectory integration:**
-```python
-T_global = np.eye(4)   # world frame = first camera frame
-trajectory = [T_global[:3, 3].copy()]
-
-for R_rel, t_rel, scale in relative_poses_with_scale:
-    T_rel = np.eye(4)
-    T_rel[:3, :3] = R_rel
-    T_rel[:3,  3] = t_rel.ravel() * scale
-    T_global = T_global @ T_rel
-    trajectory.append(T_global[:3, 3].copy())
-```
+Key tasks:
+- Stack all observations into one residual vector: `r = [u_obs - u_pred; v_obs - v_pred]` for all points in all images
+- Parameter vector: `θ = [fx, fy, cx, cy, k1, k2, r1_1, t1_1, ..., r10_6, t10_6]`
+- Derive the full Jacobian `∂r/∂θ` analytically (chain rule through the projection pipeline)
+- Verify Jacobian with finite differences before running the solver
+- Solve with **your own Gauss-Newton / Levenberg-Marquardt loop** from Module 3 NB03–04 (this is the
+  point of the module — and `FINAL_ASSESSMENT` Gate 2 requires GN written from scratch, *no*
+  `scipy.optimize`). Add LM damping for robustness. Use `scipy.optimize.least_squares` only as
+  an optional end-of-phase cross-check that your solver reached the same minimum.
 
 Key questions:
-- Does scale drift over the sequence? (Plot estimated scale per frame — it should be ~constant if working correctly.)
-- Over frames 0–1000, what is your final position error vs. GPS (report ATE RMSE after Sim(3)/scale alignment, or relative translation drift %)?
+- How many parameters total? How many residuals?
+- Which parameters are most uncertain (largest diagonal of the covariance matrix)?
+- Does the initialization strategy (Phase 2) matter? Try random initialization too.
 
 Deliverables:
-- Top-down trajectory plot: estimated vs. ground truth (overlay them)
-- Translation RMSE and rotation RMSE computed against GT poses
+- Function `full_residuals(theta, observations)` → residual vector
+- Function `full_jacobian(theta, observations)` → Jacobian matrix
+- Converged parameter vector with covariance matrix
+- Reprojection error histogram: before and after nonlinear refinement
 
 ---
 
-### Phase 4: Local Bundle Adjustment
-**Goal**: Reduce drift by jointly optimizing a sliding window of recent frames and their shared landmarks.
+### Phase 4: Robustification and Outlier Detection
+**Goal**: Handle mismatched corners (outliers in the 2D observations).
 
-Instead of chaining independent pairwise estimates, optimize a window of the last `W=5` frames jointly:
+Key tasks:
+- After Phase 3 convergence, compute per-point reprojection errors
+- Classify as outlier if error > 2 pixels (or 2σ from the distribution)
+- Re-run the solver excluding outliers
+- Alternatively: switch your solver to IRLS with Huber weights (Module 3 NB05) and compare. (`scipy.optimize.least_squares(loss='huber')` is allowed only as a cross-check.)
+
+Key questions:
+- Which outlier strategy works better for calibration: hard rejection vs Huber loss?
+- How does the reprojection error distribution change after outlier removal?
+- Can you identify *which* images have the most outliers? What does that tell you?
+
+Deliverables:
+- Outlier detection function: `classify_outliers(residuals, threshold)` → mask
+- Comparison table: reprojection error with and without outlier handling
+- Per-image reprojection error bar chart
+
+---
+
+## Starter Code
 
 ```python
+import numpy as np
 import scipy.optimize
+import matplotlib.pyplot as plt
 
-def build_ba_problem(window_frames, window_poses, landmarks_3d, observations_2d, K):
-    """
-    observations_2d: dict mapping (frame_idx, landmark_idx) → (u, v)
-    Returns (residual_fn, x0, sparsity_structure)
-    """
-    # Pack parameters: [pose_0 (6), pose_1 (6), ..., pt_0 (3), pt_1 (3), ...]
-    # Residual: for each observation, project landmark into frame, compare to observed pixel
-    # Use Rodrigues vectors for rotations (6 DOF per pose)
-    pass  # your implementation
+def rotation_matrix(rvec):
+    """Rodrigues formula: rotation vector (3,) → rotation matrix (3,3)"""
+    angle = np.linalg.norm(rvec)
+    if angle < 1e-10:
+        return np.eye(3)
+    axis = rvec / angle
+    K = np.array([[0, -axis[2], axis[1]],
+                  [axis[2], 0, -axis[0]],
+                  [-axis[1], axis[0], 0]])
+    return np.eye(3) + np.sin(angle)*K + (1 - np.cos(angle))*(K @ K)
 
-result = scipy.optimize.least_squares(residual_fn, x0, jac_sparsity=sparsity,
-                                       method='trf', loss='huber', verbose=1)
+def project_points(P_world, rvec, tvec, fx, fy, cx, cy, k1=0.0, k2=0.0):
+    """
+    Project 3D world points to 2D image pixels.
+    
+    Args:
+        P_world: (n, 3) 3D points in world frame
+        rvec: (3,) rotation vector (Rodrigues)
+        tvec: (3,) translation vector
+        fx, fy: focal lengths
+        cx, cy: principal point
+        k1, k2: radial distortion coefficients
+    
+    Returns:
+        pixels: (n, 2) projected pixel coordinates
+    """
+    R = rotation_matrix(rvec)
+    # Transform to camera frame
+    P_cam = (R @ P_world.T).T + tvec  # (n, 3)
+    # Perspective divide
+    x = P_cam[:, 0] / P_cam[:, 2]
+    y = P_cam[:, 1] / P_cam[:, 2]
+    # Radial distortion
+    r2 = x**2 + y**2
+    distortion = 1 + k1*r2 + k2*r2**2
+    x_d = x * distortion
+    y_d = y * distortion
+    # Apply intrinsics
+    u = fx * x_d + cx
+    v = fy * y_d + cy
+    return np.column_stack([u, v])
+
+def generate_checkerboard(rows=6, cols=7, square_size=25.0):
+    """Generate 3D corner positions of a checkerboard (in mm, lying in Z=0 plane)."""
+    pts = []
+    for r in range(rows):
+        for c in range(cols):
+            pts.append([c * square_size, r * square_size, 0.0])
+    return np.array(pts)  # (rows*cols, 3)
+
+# Your task: implement simulate_calibration_dataset, compute_homography,
+# zhang_intrinsics, full_residuals, full_jacobian
 ```
-
-Key questions:
-- How much does local BA reduce drift vs. chained pairwise estimation? (Measure RMSE with/without BA at 100-frame intervals.)
-- What window size `W` gives the best accuracy-to-runtime tradeoff?
-- Which landmarks should you include in the BA window? (Only those visible in ≥ 2 window frames.)
-
-Deliverables:
-- Trajectory plot overlaying: chained poses (Phase 3), windowed BA poses, ground truth
-- RMSE table: pairwise vs. windowed BA for W ∈ {3, 5, 10}
-
----
-
-### Phase 5: Failure Analysis
-**Goal**: Understand where and why your VO fails.
-
-Required analyses:
-1. **Drift accumulation**: Plot cumulative translation error as a function of distance traveled. At what distance does error exceed 1%? 5%?
-2. **Degenerate motions**: Find 5 frames where your VO fails badly. What is happening in the scene? (Pure rotation? Textureless road? Motion blur?)
-3. **Feature starvation**: Plot the number of tracked features per frame. Where does it drop below 50? What happens to pose estimate quality there?
-4. **Comparison baseline**: Run OpenCV's built-in `cv2.solvePnPRansac` and compare its pose estimates to yours on the same correspondences.
-
-Deliverables:
-- Drift vs. distance plot
-- 5 annotated failure frames with diagnosis
-- Feature count time series with pose error overlay
 
 ---
 
 ## Evaluation Checklist
 
-- [ ] Phase 1: Feature tracker reliably produces ≥ 100 inlier correspondences on typical frames
-- [ ] Phase 2: Rotation error < 1° per frame on average; cheirality check implemented and tested
-- [ ] Phase 3: Top-down trajectory is visually correct for the first 500m; scale is stable (std/mean < 0.1)
-- [ ] Phase 4: Windowed BA reduces RMSE by ≥ 20% vs. pairwise-only on the full sequence
-- [ ] Phase 5: Failure analysis identifies ≥ 3 distinct failure modes with evidence
-- [ ] Bonus: Extend to stereo VO (use both cameras) and compare metric accuracy
+- [ ] Phase 1: `project_points` matches OpenCV `cv2.projectPoints` to within 1e-6 pixels (no OpenCV in your solver, but use it for verification)
+- [ ] Phase 2: Linear estimate of `fx, fy` within ~10% of truth. (Do **not** expect `cx, cy` within 5% — the linear estimate ignores distortion, so the principal point is routinely 10–40% off; that's what Phase 3 corrects. On distortion-free synthetic data all four should come within ~1%.)
+- [ ] Phase 3: Final reprojection error < 0.5 pixels RMS on noiseless data; < 1.0 pixel RMS on noisy data
+- [ ] Phase 3: Jacobian verification: `max|J_analytical - J_numerical| < 1e-4`
+- [ ] Phase 4: Outlier detection flags ≥ 80% of injected outliers with ≤ 10% false alarm rate
+- [ ] Bonus: Implement the Rodrigues Jacobian `∂R/∂rvec` analytically (hard but rewarding)
 
 ---
 
-## Connection to Module 6 (Kalman Filter)
+## Connection to the Notebooks
 
-This project estimates poses one at a time, greedily. Module 6 introduces the Kalman filter, which maintains a **probability distribution** over the pose instead of a point estimate. A natural next step after finishing this project: wrap your VO pipeline in an EKF that fuses the visual pose estimates with IMU measurements. That is the architecture of MSCKF, VINS-Mono, and most production VIO systems.
+| Phase | Concepts from notebooks |
+|---|---|
+| Phase 1 | Camera model, distortion, projection (Module 4 NB01); residual setup (Module 3 NB02) |
+| Phase 2 | Linear LS / SVD null-space (Module 3 NB01, Module 1 NB06); homography DLT + RANSAC (Module 3 NB07); **Zhang's method — not in the notebooks, derived here** |
+| Phase 3 | Analytical Jacobian (Module 3 NB02), Gauss-Newton (NB03), LM (NB04); parameter covariance `σ²(JᵀJ)⁻¹` (Module 2 NB06) |
+| Phase 4 | Robust LS / IRLS / Huber (Module 3 NB05); outlier detection / RANSAC (Module 3 NB07) |

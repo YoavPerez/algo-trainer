@@ -1,6 +1,6 @@
 # Project: Motion Capture Pose Estimator
 
-**Build a system that reads 2D skeleton keypoints from a video frame and estimates the 3D joint angles of a human body.**
+**Build a system that reads a noisy sequence of 2D skeleton keypoints and recovers the joint angles of a planar (2D) articulated body.**
 
 This project ties together every major topic from this module:
 - Transform matrices → coordinate systems between joints
@@ -12,10 +12,13 @@ This project ties together every major topic from this module:
 
 ## What You're Building
 
-Input: 2D skeleton keypoints (x,y) from a pose estimation model (e.g., MediaPipe or OpenPose output).  
-Output: Estimated 3D joint angles for each limb + a visualization of the reconstructed skeleton.
+| | |
+|---|---|
+| **Input** | `synthesize_pose_sequence(n_frames=200, noise_std=0.02, seed=42)` from the starter code: 200 frames × 16 joints × (x, y), noisy. The generator also returns the clean keypoints and true angles — use those **only for scoring**, never inside your pipeline. |
+| **Output** | (1) denoised keypoint sequence, (2) 15 relative joint angles per frame, (3) a `PoseSpaceModel`, (4) one summary figure. |
+| **Done when** | every Evaluation Criterion below is met with a measured number. |
 
-This is a simplified version of the core problem in motion capture, AR avatar control, and physical therapy analysis.
+Why planar: recovering *3D* angles from one 2D view is ill-posed (depth ambiguity) — see the Phase 3 note. The 3D lift is the bonus.
 
 ---
 
@@ -30,11 +33,11 @@ Key questions to answer:
 - How do you handle the root (hip) global position separately from joint angles?
 
 Hints:
-- Each bone = a rigid transform: rotation + translation
-- Use homogeneous coordinates (4×4 matrices) for composability
+- Each bone = a 2D rigid transform: rotation by its joint angle, then translation by its length
+- Use 2D homogeneous coordinates (3×3 matrices) for composability
 - The global pose = product of all parent-to-child transforms from root
 
-Deliverable: A function `build_skeleton_transforms(keypoints_2d)` that returns a dict of 4×4 matrices, one per joint.
+Deliverable: A function `build_skeleton_transforms(angles)` that returns a dict of 3×3 matrices (joint frame → world), one per joint, and reproduces the starter's `forward_kinematics` positions to 1e-12. (Writing FK yourself as a product of matrices is the point; the starter version uses angle sums, which only works in 2D — think about why.)
 
 ---
 
@@ -47,7 +50,7 @@ Key questions to answer:
 - How do you choose the rank? (look at the singular value spectrum)
 
 Hints:
-- Matrix shape: (N_frames, N_keypoints * 2)
+- Matrix shape: (N_frames, N_keypoints * 2) — subtract the per-column mean first
 - The dominant singular vectors capture the main motion patterns
 - The noise tends to live in high-index singular values (small values)
 
@@ -107,7 +110,7 @@ Deliverable: A class `PoseSpaceModel` with `fit(poses)`, `encode(pose)`, `decode
 Build a simple animation that:
 1. Shows raw 2D keypoints (noisy)
 2. Shows SVD-denoised keypoints
-3. Shows the estimated 3D skeleton (stick figure with joint angles labeled)
+3. Shows the stick figure re-drawn from your *estimated angles* via forward kinematics
 4. Shows the PCA representation (2D scatter of all poses, with current pose highlighted)
 
 Tools: matplotlib animation or a simple OpenCV overlay.
@@ -119,64 +122,64 @@ Tools: matplotlib animation or a simple OpenCV overlay.
 ```python
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.animation import FuncAnimation
 
-# Skeleton definition: list of (parent_joint, child_joint, bone_length)
+# (parent, child, bone_length [m], rest angle relative to parent bone [deg], swing amplitude [deg], phase [rad])
 SKELETON = [
-    ('hip',    'spine',   0.3),
-    ('spine',  'neck',    0.3),
-    ('neck',   'head',    0.15),
-    ('neck',   'l_shoulder', 0.2),
-    ('neck',   'r_shoulder', 0.2),
-    ('l_shoulder', 'l_elbow', 0.25),
-    ('l_elbow',    'l_wrist', 0.22),
-    ('r_shoulder', 'r_elbow', 0.25),
-    ('r_elbow',    'r_wrist', 0.22),
-    ('hip',    'l_hip',   0.1),
-    ('hip',    'r_hip',   0.1),
-    ('l_hip',  'l_knee',  0.4),
-    ('l_knee', 'l_ankle', 0.38),
-    ('r_hip',  'r_knee',  0.4),
-    ('r_knee', 'r_ankle', 0.38),
+    ('hip',        'spine',      0.30,  90,  4, 0.0),
+    ('spine',      'neck',       0.30,   0,  3, 0.5),
+    ('neck',       'head',       0.15,   0,  6, 1.0),
+    ('neck',       'l_shoulder', 0.20,  90,  0, 0.0),
+    ('neck',       'r_shoulder', 0.20, -90,  0, 0.0),
+    ('l_shoulder', 'l_elbow',    0.25,  90, 25, 0.0),
+    ('l_elbow',    'l_wrist',    0.22,   0, 15, 0.8),
+    ('r_shoulder', 'r_elbow',    0.25, -90, 25, np.pi),
+    ('r_elbow',    'r_wrist',    0.22,   0, 15, np.pi + 0.8),
+    ('hip',        'l_hip',      0.10, 180,  0, 0.0),
+    ('hip',        'r_hip',      0.10,   0,  0, 0.0),
+    ('l_hip',      'l_knee',     0.40,  90, 20, np.pi),
+    ('l_knee',     'l_ankle',    0.38,   0, 15, np.pi - 1.0),
+    ('r_hip',      'r_knee',     0.40, -90, 20, 0.0),
+    ('r_knee',     'r_ankle',    0.38,   0, 15, -1.0),
 ]
+JOINTS = ['hip'] + [b[1] for b in SKELETON]
 
-def synthesize_pose_sequence(n_frames=100):
-    """Generate synthetic 2D keypoints with noise, for testing."""
-    np.random.seed(42)
-    joints = [b[1] for b in SKELETON] + ['hip']
-    t = np.linspace(0, 2*np.pi, n_frames)
-    # Walking-like motion: hips sway, arms swing
-    poses = {}
-    poses['hip']        = np.column_stack([np.zeros(n_frames), 0.9*np.ones(n_frames)])
-    poses['spine']      = poses['hip']  + np.column_stack([0.05*np.sin(t), 0.3*np.ones(n_frames)])
-    poses['neck']       = poses['spine']+ np.column_stack([0,              0.3]) + np.random.randn(n_frames,2)*0.01
-    poses['head']       = poses['neck'] + np.column_stack([0,              0.15])
-    poses['l_shoulder'] = poses['neck'] + np.column_stack([-0.2, 0])
-    poses['r_shoulder'] = poses['neck'] + np.column_stack([ 0.2, 0])
-    poses['l_elbow']    = poses['l_shoulder'] + np.column_stack([-0.1, -0.2 - 0.05*np.sin(t)])
-    poses['r_elbow']    = poses['r_shoulder'] + np.column_stack([ 0.1, -0.2 + 0.05*np.sin(t)])
-    poses['l_wrist']    = poses['l_elbow'] + np.column_stack([0, -0.22])
-    poses['r_wrist']    = poses['r_elbow'] + np.column_stack([0, -0.22])
-    poses['l_hip']      = poses['hip'] + np.column_stack([-0.1, 0])
-    poses['r_hip']      = poses['hip'] + np.column_stack([ 0.1, 0])
-    poses['l_knee']     = poses['l_hip'] + np.column_stack([0.05*np.sin(t),   -0.4])
-    poses['r_knee']     = poses['r_hip'] + np.column_stack([-0.05*np.sin(t),  -0.4])
-    poses['l_ankle']    = poses['l_knee'] + np.column_stack([0, -0.38])
-    poses['r_ankle']    = poses['r_knee'] + np.column_stack([0, -0.38])
-    # Add noise
-    for k in poses:
-        poses[k] += np.random.randn(*poses[k].shape) * 0.02
-    return poses
+def forward_kinematics(angles, root=(0.0, 0.9)):
+    """angles: (n_bones,) relative joint angles [rad], one per SKELETON entry.
+    Returns (n_joints, 2) positions in JOINTS order. A bone's absolute direction is its
+    parent bone's absolute direction + its own relative angle (root bones are relative to +x)."""
+    pos = {'hip': np.asarray(root, float)}
+    absdir = {'hip': 0.0}
+    for (parent, child, L, *_), th in zip(SKELETON, angles):
+        a = absdir[parent] + th
+        absdir[child] = a
+        pos[child] = pos[parent] + L * np.array([np.cos(a), np.sin(a)])
+    return np.array([pos[j] for j in JOINTS])
+
+def synthesize_pose_sequence(n_frames=200, noise_std=0.02, seed=42):
+    """Walking-like motion generated by forward kinematics, so bone lengths are exact.
+    Returns dict: angles_true (n, n_bones) [rad], clean (n, n_joints, 2), noisy (n, n_joints, 2)."""
+    rng = np.random.default_rng(seed)
+    t = np.linspace(0, 4 * np.pi, n_frames)          # two gait cycles
+    rest = np.radians([b[3] for b in SKELETON])
+    amp = np.radians([b[4] for b in SKELETON])
+    ph = np.array([b[5] for b in SKELETON])
+    angles = rest + amp * np.sin(t[:, None] + ph)
+    clean = np.stack([forward_kinematics(a) for a in angles])
+    noisy = clean + rng.normal(0, noise_std, clean.shape)
+    return dict(angles_true=angles, clean=clean, noisy=noisy, joints=JOINTS)
 ```
 
 ---
 
 ## Evaluation Criteria
 
-- [ ] Phase 1: Transform matrices compose correctly (verify by checking root→wrist chain)
-- [ ] Phase 2: SVD denoising reduces noise without losing motion (plot singular value spectrum)
-- [ ] Phase 3: 2D IK converges for the arm chain to reprojection residual < 1e-3 (of the coordinate scale); handles near-singularities gracefully via damping
-- [ ] Phase 4: PCA retains 90% of variance in ≤ 5 components
-- [ ] Phase 5: Animation runs without crashing and clearly shows each phase's output
+Reference numbers below were measured on the default `seed=42` sequence.
+
+- [ ] Phase 1: your matrix-product FK matches the starter `forward_kinematics` to 1e-12 on 10 random angle vectors
+- [ ] Phase 2: denoised keypoint RMSE (vs clean) ≤ 0.5 × the noisy RMSE (reference: 0.020 → 0.008 at k = 3–4). Report the singular value spectrum and **justify k from it** — not from the clean data
+- [ ] Phase 3: on the *clean* keypoints, IK residual < 1e-6 and max angle error < 0.01°; on the noisy sequence, joint-angle RMSE after denoising ≤ ½ of the RMSE without denoising (reference: 8.2° → 2.5°)
+- [ ] Phase 3: damping used; show one frame where undamped `J⁺` misbehaves (or argue why none does on this data)
+- [ ] Phase 4: report how many components explain 90% / 99% of the *angle* variance, and explain from the generator why that number is so small (hint: what drives every joint?)
+- [ ] Phase 5: one figure with four panels — noisy vs denoised keypoints, FK-from-estimated-angles stick figure, singular value spectrum, PCA scatter with current frame highlighted
 - [ ] Bonus: Apply to real MediaPipe output from your webcam
 - [ ] Bonus (hard): lift to true 3D angles using *two* synthetic views (stereo), or a known-depth prior — and show the single-view ambiguity explicitly

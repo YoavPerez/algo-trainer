@@ -11,6 +11,7 @@ Work through in order. Watch the paired video before each notebook.
 | `05_cnns.ipynb` | Convolution, pooling, receptive field, image classification | PyTorch |
 | `06_training_tricks.ipynb` | Batch norm, dropout, Adam, learning rate schedule, early stopping | PyTorch |
 | `07_attention_and_transformers.ipynb` | Self-attention, multi-head attention, transformer block | PyTorch |
+| `08_experiment_reproducibility.ipynb` | Seeds, configs, checkpointing, logging, seed-to-seed variance | PyTorch |
 
 > **RNNs/sequence models** removed — not used in the SLAM/3D imaging track. If you need them for a specific project, study them separately after completing this module.
 
@@ -23,5 +24,6 @@ Work through in order. Watch the paired video before each notebook.
            └→ 04 (same MLP, now in PyTorch — understand what autograd does)
                 ├→ 05 (add convolutions for images)
                 ├→ 06 (add tricks to make training reliable)
-                └→ 07 (replace MLP layers with attention)
+                ├→ 07 (replace MLP layers with attention)
+                └→ 08 (reproducibility — required before the project)
 ```

@@ -33,14 +33,3 @@ Stuck ≥ 30 minutes? Open **one** hint level, go back and try again. Don't bing
 <details><summary>Hint 1</summary>Two knobs only: the inlier threshold and the iteration count. Which is wrong? Plot the inlier count of the best model over iterations.</details>
 <details><summary>Hint 2</summary>Threshold should come from the measurement noise (e.g., 2–3σ of expected residual), not from tuning until it works. Iterations from the formula in NB07 — recompute it adaptively as your best inlier ratio improves.</details>
 <details><summary>Hint 3</summary>After RANSAC, always refit on **all inliers** with least squares (optionally + Huber). The minimal-sample model is only a hypothesis generator.</details>
-
-## Project — Camera calibration
-
-**Phase: DLT gives garbage homographies**
-<details><summary>Hint 1</summary>Are you normalizing? Same medicine as the 8-point algorithm: center + scale both point sets, denormalize after.</details>
-<details><summary>Hint 2</summary>The homogeneous solution is the right-singular vector of the *smallest* singular value — `Vt[-1]`, not `Vt[0]`. Off-by-one here produces perfectly plausible-looking nonsense.</details>
-
-**Phase: Gauss-Newton refinement doesn't improve reprojection error**
-<details><summary>Hint 1</summary>Check parameter scaling (LM with `diag(JᵀJ)`, see NB04 hint 3) — focal, principal point, and distortion coefficients live on wildly different scales.</details>
-<details><summary>Hint 2</summary>Verify the projection function alone against `cv2.projectPoints` on random inputs *before* optimizing through it. Verification is allowed — the solver is what must be yours.</details>
-<details><summary>Hint 3</summary>Common distortion bug: applying `(1 + k₁r² + k₂r⁴)` in pixel coordinates. It applies to **normalized** coordinates, before K.</details>

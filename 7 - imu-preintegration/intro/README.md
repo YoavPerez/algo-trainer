@@ -30,6 +30,12 @@ Imagine a visual-inertial odometry system with keyframes at 10 Hz and an IMU at 
 
 ---
 
+## Skip Test: Already Know This?
+
+Take **`../SKIP_TEST.md`** before the notebooks (closed-book): big-picture questions mapped to notebooks, plus a from-memory coding check. Its decision table says what you may skip. Gates (`CHECKPOINT.md`) and required projects still apply.
+
+---
+
 ## Background Videos + Reading
 
 | Watch / Read | Then open |

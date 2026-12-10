@@ -11,12 +11,16 @@ linear-algebra/
 └── project/        ← Motion capture pose estimator (5 phases)
 ```
 
-## Learning Path
+## How to Work This Module
 
-1. **Start in `intro/`** — watch the 3Blue1Brown playlist, get NumPy working
-2. **Work through `zero-to-hero/`** notebooks 01–08 in order — each builds on the last
-3. **Complete the exercises** at the bottom of each notebook before moving on
-4. **Build the project** in `project/` — phases are independent enough to work on in any order
+*Core · weeks 1–2*
+
+1. **`SKIP_TEST.md`** (~40 min, closed book) — its decision table says which notebooks you may skip.
+2. **`intro/`** — watch the video paired with each notebook before opening it.
+3. **`zero-to-hero/`** NB01–08, in order.
+   For each notebook: run it top to bottom; at **🤔 Stop and Think** write your predictions down *before* running the next cells; implement the **Your Turn** functions until the test cell prints *passed*; then do the exercises, including the **🔬 Open investigation**.
+4. **`SELF_TEST.md`** — closed book; below its passing bar, redo the weak notebook.
+5. **`project/`** *(optional)* — motion-capture pose estimator. Extra practice; skip it if you are behind schedule.
 
 ## Must-Know Topics Covered
 
@@ -28,7 +32,7 @@ linear-algebra/
 | **Jacobian matrix** (derivatives, IK, backprop) | 04 |
 | Eigenvalues, PCA, PageRank | 05 |
 | SVD, compression, pseudoinverse | 06 |
-| 3D graphics pipeline, Kalman filter, LSA, vibration modes | 07 |
+| 3D graphics pipeline, rigid alignment (Kabsch/SVD), plane fitting, vibration modes | 07 |
 
 ## Dependencies
 

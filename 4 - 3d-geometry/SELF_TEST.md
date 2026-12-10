@@ -1,14 +1,14 @@
 # Module 4 Self-Test — 3D Geometry
 
-Take this **after NB01–04**, before continuing the core with Module 5. (The VO project comes later, in Track A.) Closed-book. Passing bar: 7/8.
+Take this **after NB01–04**, before finishing the calibration project and moving on to Module 5. Closed-book. Passing bar: 7/8.
 
 ---
 
-**Q1.** `K = [[500, 0, 320], [0, 500, 240], [0, 0, 1]]`. Project the camera-frame point `P = (0.2, −0.1, 2.0)`. What does each K entry mean?
+**Q1.** Walk a 3D point through the full camera model in words: which frames and spaces does it pass through, which parameters act at each stage, and at which stage is information irreversibly lost?
 
 <details><summary>Solution</summary>
 
-Normalize: `(x, y) = (0.2/2, −0.1/2) = (0.1, −0.05)`. Pixels: `u = 500·0.1 + 320 = 370`, `v = 500·(−0.05) + 240 = 215`. Entries: `f = 500` px (focal length in pixel units), `(320, 240)` = principal point (where the optical axis hits the sensor).
+World frame → (extrinsics `R, t`) → camera frame → (perspective divide by depth `Z`) → normalized image plane → (lens distortion) → distorted normalized coords → (intrinsics `K`) → pixels. Depth is lost at the perspective divide: every point on the ray maps to the same pixel. Everything else is invertible (given the parameters).
 </details>
 
 **Q2.** Why is the camera matrix `P = K[R|t]` a 3×4 matrix and not 3×3? What information is irrecoverably lost when projecting?
@@ -46,11 +46,11 @@ Pixel coordinates (~10²) make the DLT matrix entries span ~1 to ~10⁴ — horr
 Accept a match only if `d(best) / d(second-best) < ~0.75`. A plain threshold can't be tuned globally — descriptor distances vary by texture. The ratio measures **distinctiveness**: in repetitive texture, best and second-best are similar and the match is ambiguous regardless of absolute distance. Survivors still include outliers → RANSAC on E/F afterwards.
 </details>
 
-**Q7.** Sketch DLT triangulation: given `x₁ = P₁X` and `x₂ = P₂X`, how do you turn two projections into a linear system for `X`?
+**Q7.** Linear (DLT) triangulation vs minimizing reprojection error: what does each minimize, why do we usually do the first and then the second, and when does the difference matter most?
 
 <details><summary>Solution</summary>
 
-Each projection gives `xᵢ × (PᵢX) = 0` (cross product kills the unknown homogeneous scale) → 2 independent linear equations per view. Stack into `A X = 0` (4×4), solve as the smallest-singular-vector of `A` (SVD). Refine by minimizing reprojection error with one Gauss-Newton step (Module 3).
+DLT minimizes an algebraic error (the SVD null-space residual of the stacked linear equations) — fast, closed form, but not geometrically meaningful and not optimal under pixel noise. Reprojection error is the actual pixel distance — the MLE under Gaussian pixel noise — but nonlinear, so it needs a starting point: use DLT to initialize, Gauss-Newton to refine. The difference matters most with noise, low parallax, and points far away.
 </details>
 
 **Q8.** Two cameras 10 cm apart triangulate a point 1 m away, then a point 50 m away. Qualitatively compare the depth uncertainty and explain the geometric cause.

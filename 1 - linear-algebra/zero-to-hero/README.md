@@ -36,10 +36,11 @@ Work through the notebooks and resources below in order. Each notebook has exerc
 | 1 | `01_vectors_and_matrices.ipynb` | Vector ops, matrix ops, broadcasting |
 | 2 | `02_transformations.ipynb` | Linear maps, rotation, scaling, shear, homogeneous coords |
 | 3 | `03_transform_matrix.ipynb` | Composing transforms, 2D/3D graphics transforms, affine transforms |
-| 4 | `04_jacobian_matrix.ipynb` | Partial derivatives as a matrix, change of variables, robotics, optimization |
+| 4 | `04_jacobian_matrix.ipynb` | Partial-derivative primer, Jacobian as local linearization, IK, change of variables |
 | 5 | `05_eigenvalues.ipynb` | PCA, graph Laplacian, stability analysis |
 | 6 | `06_svd.ipynb` | SVD for compression, pseudoinverse, low-rank approximation |
-| 7 | `07_real_life_cases.ipynb` | End-to-end: image compression, recommender systems, coordinate transforms |
+| 7 | `07_real_life_cases.ipynb` | End-to-end: graphics pipeline, rigid alignment via SVD, plane fitting, vibration modes |
+| 8 | `08_pca_and_dimensionality_reduction.ipynb` | PCA from first principles, SVD connection, choosing k, t-SNE/UMAP limits |
 
 ---
 

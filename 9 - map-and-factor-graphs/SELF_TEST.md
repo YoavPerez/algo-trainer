@@ -1,6 +1,6 @@
 # Module 9 Self-Test — MAP & Factor Graphs (Capstone)
 
-Take **after NB01–03, before Part C of the final assessment**. Closed-book. Passing bar: 5/6.
+Take **after NB01–04, before Part C of the final assessment**. Closed-book. Passing bar: 7/8.
 
 ---
 

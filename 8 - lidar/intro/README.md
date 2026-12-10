@@ -8,6 +8,12 @@ The raw output is a **point cloud**: an unordered set of 3D points with no expli
 
 ---
 
+## Skip Test: Already Know This?
+
+Take **`../SKIP_TEST.md`** before the notebooks (closed-book): big-picture questions mapped to notebooks, plus a from-memory coding check. Its decision table says what you may skip. Gates (`CHECKPOINT.md`) and required projects still apply.
+
+---
+
 ## How the Math You Already Know Applies
 
 Before this module, you may not have seen where your prior modules connect to LiDAR. Here it is explicitly:

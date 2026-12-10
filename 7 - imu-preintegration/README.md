@@ -15,6 +15,19 @@ This is the IMU model used in VINS-Mono, ORB-SLAM3, OKVIS, LIO-SAM, and every mo
 └── project/        ← Preintegrate real KITTI IMU data between GPS fixes
 ```
 
+## How to Work This Module
+
+*Track C — Inertial Navigation*
+
+1. **`SKIP_TEST.md`** — its decision table says which notebooks you may skip (never the checkpoint).
+2. **`intro/`** — the problem with naive integration; the key paper.
+3. **`zero-to-hero/`** NB01–06, in order (NB01–02: IMU noise + Allan variance; NB03–06: preintegration).
+   For each notebook: run it top to bottom; at **🤔 Stop and Think** write your predictions down *before* running the next cells; implement the **Your Turn** functions until the test cell prints *passed*; then do the exercises, including the **🔬 Open investigation**.
+   Stuck ≥ 30 min → open **one** level of `HINTS.md`, then retry.
+4. **`CHECKPOINT.md`** — **gate**.
+5. **`SELF_TEST.md`** — closed book.
+6. **`project/`** — preintegration on KITTI raw IMU/GPS.
+
 ## Prerequisites
 
 This module is **Track C — Inertial Navigation**. It requires the core, specifically:

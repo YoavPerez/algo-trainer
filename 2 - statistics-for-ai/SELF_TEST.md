@@ -1,61 +1,63 @@
 # Module 2 Self-Test — Statistics for AI
 
-Take this **after finishing the notebooks, before the project**. Closed-book. Passing bar: 7/8.
+Take this **after finishing the notebooks, before the project**. Closed-book. Passing bar: **7/8**.
+
+These questions test the *ideas* the rest of the course is built on — every one of them comes back in Modules 3–9. One line of arithmetic is fine; pages of it mean you've missed the point.
 
 ---
 
-**Q1.** A fair six-sided die: compute `E[X]` and `Var[X]`.
+**Q1.** A sensor reports "accuracy ±2 cm". Why is that statement nearly useless to an estimator, and what would you need to know instead?
 
-<details><summary>Solution</summary>
+<details><summary>Answer</summary>
 
-`E[X] = 3.5`. `E[X²] = (1+4+9+16+25+36)/6 = 91/6`. `Var = 91/6 − 3.5² = 91/6 − 49/4 = 35/12 ≈ 2.92`.
+It doesn't say what the number is (1σ? 3σ? max error?), whether the error is a bias or random, whether it's correlated over time or between axes, or the distribution shape (outliers?). An estimator needs a noise *model*: distribution (e.g., Gaussian), its covariance, bias, and correlation structure.
 </details>
 
-**Q2.** Heights are `N(μ = 175, σ = 7)` cm. Roughly what fraction lies in [161, 189]? What theorem justifies Gaussians appearing everywhere in sensor noise?
+**Q2.** Why does the Central Limit Theorem make Gaussian noise models reasonable for many sensors, and why does it *not* help with a GPS receiver in a city canyon?
 
-<details><summary>Solution</summary>
+<details><summary>Answer</summary>
 
-[161, 189] = μ ± 2σ → ≈ 95.4%. The Central Limit Theorem: the sum of many small independent disturbances tends to a Gaussian regardless of each one's distribution — which is what sensor noise usually is.
+Sensor noise is often the sum of many small independent effects → approximately Gaussian. Multipath in a city produces occasional large, one-sided, non-independent errors — a heavy-tailed / bimodal mixture, not a sum of small effects. A Gaussian model will treat these as near-impossible and be dragged by them.
 </details>
 
-**Q3.** `f(x, y) = x²y + e^{xy}`. Compute `∇f`. Then, for `g(t) = f(t, t²)`, compute `dg/dt` using the chain rule (no substitution first).
+**Q3.** Gradient descent uses only the gradient. What information about the cost does it ignore, and how does that show up in practice?
 
-<details><summary>Solution</summary>
+<details><summary>Answer</summary>
 
-`∇f = (2xy + y·e^{xy}, x² + x·e^{xy})`. Chain rule: `dg/dt = ∂f/∂x · 1 + ∂f/∂y · 2t = (2t·t² + t²e^{t³}) + (t² + t·e^{t³})·2t = 2t³ + t²e^{t³} + 2t³ + 2t²e^{t³} = 4t³ + 3t²e^{t³}`. This inner/outer structure is exactly backpropagation (Module 10).
+Curvature (second derivatives): how fast the slope changes and how differently scaled the directions are. Shows up as having to hand-tune the step size, zig-zagging in elongated valleys, and slow convergence near the minimum. Module 3's Gauss-Newton uses (approximate) curvature to fix this.
 </details>
 
-**Q4.** Given i.i.d. samples `x₁…xₙ ~ N(μ, σ²)` with σ known, show in 3 lines that the MLE of μ is the sample mean.
+**Q4.** "Minimizing mean squared error is maximum likelihood." Under what assumption? If your residuals have occasional huge outliers, what does that tell you about using MSE?
 
-<details><summary>Solution</summary>
+<details><summary>Answer</summary>
 
-Log-likelihood: `ℓ(μ) = −Σᵢ (xᵢ − μ)² / 2σ² + const`. Maximizing ℓ = minimizing `Σᵢ (xᵢ − μ)²` — least squares! Set derivative to zero: `Σᵢ (xᵢ − μ) = 0` → `μ̂ = (1/n) Σ xᵢ`. Takeaway: **MLE under Gaussian noise ⇔ least squares** — the bridge to Module 3.
+Under i.i.d. Gaussian noise with constant variance (−log Gaussian = squared error + constant). Outliers mean the Gaussian assumption is wrong — MSE will overweight them. Use a heavier-tailed likelihood → robust loss (Module 3 NB05), or remove outliers first.
 </details>
 
-**Q5.** Define bias and variance of an estimator. Give one example each of a high-bias/low-variance and a low-bias/high-variance model, and say which error term more training data fixes.
+**Q5.** MAP = MLE + a prior. Give a sensor-fusion example where the prior is essential, and one where it barely matters. What decides which case you're in?
 
-<details><summary>Solution</summary>
+<details><summary>Answer</summary>
 
-Bias = `E[θ̂] − θ` (systematic error); variance = `E[(θ̂ − E[θ̂])²]` (sensitivity to the sample). High-bias/low-variance: fitting a line to a curve. Low-bias/high-variance: a deep tree / high-degree polynomial. More data reduces **variance**, not bias — a wrong model class stays wrong.
+Essential: few or uninformative measurements — e.g., estimating a 3D position from a single bearing (depth unobservable), or the first seconds of tracking. Barely matters: thousands of informative measurements of a well-observed quantity. Decided by how much information the data carries relative to the prior (likelihood vs prior covariance).
 </details>
 
-**Q6.** A 2D covariance matrix is `Σ = [[4, 1.9], [1.9, 1]]`. What does the off-diagonal term mean? What are the axes and axis lengths of the 1σ uncertainty ellipse (describe, don't compute exactly)?
+**Q6.** Your estimator is unbiased but has huge variance; a colleague's is slightly biased with small variance. Which would you rather have, and how would you decide in a principled way?
 
-<details><summary>Solution</summary>
+<details><summary>Answer</summary>
 
-Off-diagonal 1.9 > 0: the two variables are positively correlated — knowing one shifts your belief about the other. The ellipse axes are the **eigenvectors** of Σ; the axis half-lengths are `√λᵢ`. (Numerically λ ≈ 4.93 and 0.07 — long thin ellipse tilted toward the first axis.) This picture — mean + covariance ellipse — is the entire state of a Kalman filter (Module 6).
+Often the biased one: what usually matters is total error, MSE = bias² + variance. Decide by comparing expected squared error (on held-out data / simulation). Regularization and priors deliberately trade a little bias for a lot less variance.
 </details>
 
-**Q7.** Why is ridge regression (L2 penalty) equivalent to MAP estimation with a Gaussian prior on the weights? One-line derivation.
+**Q7.** A covariance matrix of a 2D position has a large off-diagonal term. What does the uncertainty ellipse look like, and what practical consequence does the correlation have when you later receive a measurement of **x only**?
 
-<details><summary>Solution</summary>
+<details><summary>Answer</summary>
 
-MAP maximizes `log p(z|w) + log p(w)`. Gaussian likelihood gives the squared-error term; a prior `w ~ N(0, τ²I)` gives `log p(w) = −‖w‖²/2τ² + const` — the L2 penalty with `λ = σ²/τ²`. **Regularizers are priors in disguise.** (Same logic: the prior factor in Module 9's factor graphs.)
+A tilted, elongated ellipse — errors in x and y move together. Because of the correlation, measuring x also reduces the uncertainty in y (and shifts the y estimate). This is exactly how a Kalman filter (Module 6) updates unmeasured states.
 </details>
 
-**Q8.** Sensor A measures a length as 10.2 with σ = 0.1; sensor B measures 10.8 with σ = 0.3. Fuse them optimally. Which sensor dominates and why?
+**Q8.** You propagate uncertainty through a nonlinear function using its Jacobian. When is that trustworthy, when is it not, and how would you check?
 
-<details><summary>Solution</summary>
+<details><summary>Answer</summary>
 
-Inverse-variance weighting: `x̂ = (10.2/0.01 + 10.8/0.09) / (1/0.01 + 1/0.09) = (1020 + 120) / (100 + 11.1) ≈ 10.26`, with fused variance `1/(100 + 11.1) ≈ 0.009` (σ ≈ 0.095 — better than either). Sensor A dominates 9:1 because weights are `1/σ²`. This tiny formula **is** the Kalman update (Module 6) and the `Σ⁻¹` weighting in the course's One Equation.
+Trustworthy when the function is nearly linear over the region where the input probability mass lies (small uncertainty relative to curvature). Not when uncertainty is large or the function bends strongly (e.g., polar→Cartesian with large bearing uncertainty → banana-shaped distribution). Check by Monte Carlo: sample inputs, push through `f`, compare the sample covariance.
 </details>

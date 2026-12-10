@@ -27,6 +27,17 @@ Every modern SLAM paper uses a third framework that unifies and generalizes both
 
 No project — this capstone is conceptual. The "project" is your first research paper: the paper-mapping exercise in NB03 doubles as Part C of the final assessment (see `FINAL_ASSESSMENT.md`).
 
+## How to Work This Module
+
+*Capstone — always last*
+
+1. **`SKIP_TEST.md`** — its decision table says which notebooks you may skip.
+2. **`intro/`** — the unifying picture and the notation papers use.
+3. **`zero-to-hero/`** NB01–04, in order.
+   For each notebook: run it top to bottom; at **🤔 Stop and Think** write your predictions down *before* running the next cells; implement the **Your Turn** functions until the test cell prints *passed*; then do the exercises, including the **🔬 Open investigation**.
+4. **`SELF_TEST.md`** — closed book.
+5. **`FINAL_ASSESSMENT.md`** (repo root) — Part A core exam, Part B for each track you did, Part C paper defense.
+
 ---
 
 ## What You Will Be Able to Do After This

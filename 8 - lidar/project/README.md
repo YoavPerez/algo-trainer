@@ -2,18 +2,18 @@
 
 **Build a LiDAR odometry pipeline that estimates camera/LiDAR trajectory from sequential 3D scans — using edge and plane features, scan-to-map refinement, and IMU-assisted deskewing.**
 
-This is the same KITTI sequence 00 used in module 4. Completing both lets you compare visual odometry and LiDAR odometry on identical ground truth — and understand why modern systems fuse the two.
+This is the same KITTI sequence 00 used in the Track A VO project (`5/project-vo`). If you did both, you can compare visual odometry and LiDAR odometry on identical ground truth — and understand why modern systems fuse the two.
 
 ---
 
 ## Dataset
 
-**KITTI Odometry sequence 00** with Velodyne HDL-64E LiDAR.
+**KITTI Odometry sequence 00** with Velodyne HDL-64E LiDAR — from the [odometry download page](http://www.cvlibs.net/datasets/kitti/eval_odometry.php), archive `data_odometry_velodyne.zip`. It is **≈ 80 GB for all 22 sequences** (no per-sequence download): plan the download, unzip, keep only `sequences/00/velodyne/` (≈ 4.5 k scans), and get `calib` + `poses` from their small archives. Never commit the data (KITTI license: no redistribution).
 
 ```
 00/
 ├── velodyne/       ← binary point clouds, one file per frame (.bin)
-├── image_0/        ← left grayscale (used in module 4; ignore here)
+├── image_0/        ← left grayscale (used by the Track A VO project; ignore here)
 ├── calib.txt       ← LiDAR-to-camera extrinsic + camera intrinsics
 └── times.txt       ← timestamp per frame
 ```
@@ -218,7 +218,7 @@ def lidar_odometry(scan_paths, n_frames=200):
 Deliverables:
 - Trajectory plot: LiDAR odometry vs. ground truth (top-down view)
 - Translation RMSE and rotation RMSE over sequence 00
-- Comparison table with module 4 visual odometry results on the same sequence
+- *(Optional, if you did Track A)* comparison table with your VO results on the same sequence
 
 ---
 
@@ -258,8 +258,8 @@ Deliverables:
 - [ ] Phase 1: All three visualizations; point count table for three voxel sizes
 - [ ] Phase 2: Edge/plane classification working; feature visualization shows geometrically sensible results
 - [ ] Phase 3: Both Jacobians verified against finite differences to 1e-5; single-step cost reduction demonstrated
-- [ ] Phase 4: Odometry trajectory visually follows the ground truth for ≥ 500m; RMSE table includes comparison with module 4 VO
-- [ ] Phase 5: Deskewing reduces ICP residual on high-speed segments; quantified on ≥ 20 frames
+- [ ] Phase 4: Relative translation drift < 3% over the first 1000 frames (FINAL_ASSESSMENT D-2); trajectory plot vs GT. *(If you did Track A, add your VO result to the RMSE table — optional.)*
+- [ ] Phase 5 *(needs Track C — skip if you did not take it)*: Deskewing reduces scan-matching residual on high-speed segments; quantified on ≥ 20 frames
 - [ ] Bonus: Implement GICP (from NB 04) as a drop-in replacement for the point-to-plane step in Phase 4. Does it improve RMSE?
 - [ ] Bonus: Fuse LiDAR odometry with preintegrated IMU (using module 7) as the predict step. Measure improvement during fast turns.
 

@@ -56,3 +56,19 @@ Stuck ≥ 30 minutes? Open **one** hint level, retry. This is the load-bearing m
 **Phase: works on synthetic, fails on real clouds**
 <details><summary>Hint 1</summary>Real clouds have density variation and outliers. Voxel-downsample both clouds first (open3d allowed for preprocessing/visualization — the solver stays yours).</details>
 <details><summary>Hint 2</summary>Visualize every 5 iterations (open3d). "Fails" usually means "converging correctly toward the wrong surface" — visible instantly, invisible in the cost curve.</details>
+
+## Project — Monocular VO on KITTI (Track A, `5/project-vo`)
+
+**Phase: trajectory is scaled wrong / shrinks over time**
+<details><summary>Hint 1</summary>Monocular scale is unobservable per-pair — each E-decomposition returns ‖t‖ = 1. Are you accidentally treating every frame-pair's unit translation as metric?</details>
+<details><summary>Hint 2</summary>Propagate scale through the map: triangulate landmarks from frames k−1, k; estimate frame k+1 by **PnP against those landmarks** (Module 5 NB06) instead of a fresh E-decomposition. Scale then flows through the chain.</details>
+<details><summary>Hint 3</summary>Scale *drift* is inherent to monocular VO — don't chase zero drift. The final-assessment bar (A-2) is drift < 5% or scale-aligned ATE < 25 m; loop closure and multi-sensor fusion (later tracks) are the real fixes.</details>
+
+**Phase: trajectory veers off after a specific frame**
+<details><summary>Hint 1</summary>Almost always one bad relative pose from degenerate geometry. Log inlier counts per frame; the failure frame will stand out.</details>
+<details><summary>Hint 2</summary>Guard the pipeline: if RANSAC inliers < ~30 or the estimated rotation between consecutive frames is implausible (> a few degrees at KITTI frame rate on straights), reuse the previous motion (constant-velocity fallback) instead of trusting the estimate.</details>
+<details><summary>Hint 3</summary>Pure rotation and stationary frames break E-based estimation (no parallax → E is degenerate). Detect near-zero median flow and skip pose estimation for those frames.</details>
+
+**Phase: it works but is unusably slow**
+<details><summary>Hint 1</summary>Profile before optimizing — it's almost always feature detection or brute-force matching, not the math.</details>
+<details><summary>Hint 2</summary>Cap features per frame (~1000–2000 with a grid to spread them), use FLANN or `cv2.BFMatcher` with crossCheck off + ratio test, and don't re-detect on both frames (track or cache the previous frame's features).</details>

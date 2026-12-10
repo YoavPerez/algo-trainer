@@ -12,6 +12,12 @@ This module assembles those pieces into a coherent 3D vision pipeline.
 
 ---
 
+## Skip Test: Already Know This?
+
+Take **`../SKIP_TEST.md`** before the notebooks (closed-book): big-picture questions mapped to notebooks, plus a from-memory coding check. Its decision table says what you may skip. Gates (`CHECKPOINT.md`) and required projects still apply.
+
+---
+
 ## Background Videos — Mapped to Notebooks
 
 | Watch first | Then open |

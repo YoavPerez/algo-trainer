@@ -13,11 +13,16 @@ The bridge between statistical foundations and deep learning. These algorithms a
 └── project/        ← Fault detection in industrial sensor data
 ```
 
-## Learning Path
+## How to Work This Module
 
-1. **`intro/`** — videos and the sklearn mental model
-2. **`zero-to-hero/`** notebooks 01–04 in order
-3. **`project/`** — a realistic classification + evaluation workflow
+*Track F — Classical ML (optional)*
+
+1. **`SKIP_TEST.md`** — its decision table says which notebooks you may skip.
+2. **`intro/`** — videos paired with each notebook.
+3. **`zero-to-hero/`** NB01–04, in order.
+   For each notebook: run it top to bottom; at **🤔 Stop and Think** write your predictions down *before* running the next cells; implement the **Your Turn** functions until the test cell prints *passed*; then do the exercises, including the **🔬 Open investigation**.
+4. **`SELF_TEST.md`** — closed book.
+5. **`project/`** — fault detection in sensor data.
 
 ## Topics Covered
 

@@ -13,11 +13,11 @@ Two parts: **Part 1 after NB01–05** (core — take before Module 6). **Part 2 
 At pitch = ±90°, the first and third rotation axes align — two of the three angles produce the same motion. One rotational DoF is lost, and near it the angle representation (and any Jacobian in it) blows up. This is a flaw of the *chart*, not of rotations — the motivation for working on the manifold directly.
 </details>
 
-**Q2.** Compute `exp_so3([0, 0, π/2])` explicitly. Why is the result guaranteed to be a valid rotation matrix, unlike `I + hat(φ)`?
+**Q2.** Why is `exp_so3(φ)` guaranteed to be a valid rotation for **any** 3-vector φ, while `I + hat(φ)` is not? What does that buy an optimizer or a filter?
 
 <details><summary>Solution</summary>
 
-Rotation about z by 90°: `[[0, −1, 0], [1, 0, 0], [0, 0, 1]]` (from Rodrigues: `I + sin θ·K + (1 − cos θ)·K²` with `θ = π/2`, `k = e_z`). `exp` of a skew-symmetric matrix is *exactly* orthogonal with det +1 — the exponential map lands on the manifold by construction. `I + hat(φ)` is only the first-order approximation; it drifts off SO(3), which is precisely why naive integration fails (Module 7).
+`exp` of a skew-symmetric matrix is always orthogonal with det +1 — it follows the curved manifold exactly; `I + hat(φ)` is only its first-order (tangent) approximation and drifts off the manifold (not orthogonal) for anything but tiny φ. So the optimizer/filter can treat φ as an ordinary unconstrained vector, take any step, and still land on a valid rotation — no constraints, no re-orthonormalization.
 </details>
 
 **Q3.** Which two special cases must `exp_so3` and `log_so3` handle to be numerically safe, and how?

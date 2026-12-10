@@ -17,6 +17,14 @@ You have a calibration dataset (known temperatures vs sensor readings) and a str
 3. Detect anomalous readings (sensor drift, spikes, or failures)
 4. Update estimates as new calibration data arrives (online learning)
 
+| | |
+|---|---|
+| **Input** | `generate_sensor_data(seed=42)` (calibration set, 50 points) and `generate_sensor_stream(seed=99)` (200 readings with 5 spikes and a drift from index 150) from the starter code. The true `a, b, σ` and anomaly labels are for **scoring only**. |
+| **Output** | `calibrate`, `predict_temperature`, `detect_anomaly`, `OnlineCalibrator` (signatures in the phases below) + the diagnostic plots. |
+| **Done when** | every Evaluation Checklist item is met with a measured number. |
+
+*Module 3 hasn't happened yet*: in Phase 2 you fit a straight line, which only needs the MLE-for-Gaussians result from NB04 (set the two derivatives of the squared error to zero → a 2×2 linear system) and the parameter covariance from NB06 §4.
+
 ---
 
 ## Project Phases

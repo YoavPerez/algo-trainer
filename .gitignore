@@ -1,3 +1,10 @@
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+.venv/
+*.pt
+_harness_*.ipynb
+# datasets downloaded by notebooks / projects
+10 - deep-learning/zero-to-hero/data/
+shakespeare.txt
+kitti_data/
